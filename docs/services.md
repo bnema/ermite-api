@@ -2,7 +2,7 @@
 
 | Service | RPCs |
 |---|---|
-| `RepoService` | `ListRepos`, `GetRepo`, `CreateRepo`, `UpdateRepo` (field mask, merge settings), `DeleteRepo` |
+| `RepoService` | `ListRepos`, `GetRepo`, `GetRepoTraffic` (read access; bot-excluded traffic, hourly/24h or daily/30d, visitor-day uniques, top 10 referring domains over 30d), `CreateRepo`, `UpdateRepo` (field mask, merge settings), `DeleteRepo` |
 | `GitService` | `ListRefs`, `GetTree`, `ListPaths`, `GetBlob` (streamed), `ListCommits`, `GetCommit` (structured diff), `ResolveRevision` |
 | `TokenService` | `CreateToken` (secret shown once), `ListTokens`, `RevokeToken` |
 | `MergeRequestService` | `CreateMergeRequest`, `EditMergeRequest` (present title/description fields only; `mr:write`; merged requests cannot be edited; feature `merge_requests.edit`), `ListMergeRequests`, `GetMergeRequest` (commits, diff, comments), `AddComment`, `EditComment`, `DeleteComment`, `ResolveComment`, `CloseMergeRequest`, `MarkReady`, `MergeMergeRequest` (modes fast-forward, squash, merge commit), `MarkRead`, `EnableAutoMerge`, `CancelAutoMerge` (merge by itself once a check passed on the head and all its runs are complete; setting `allow_auto_merge`, `MergeRequest.auto_merge`, events `MergeRequestAutoMergeEnabled` and `MergeRequestAutoMergeCancelled`, `MergeRequestMerged.auto`; feature `merge_requests.auto_merge`). Open merge requests carry `mergeability` (up to date, behind, conflict, or checking) and `Watch` publishes `MergeRequestMergeability` each time a result is settled for new branch tips (feature `merge_requests.mergeability`) |

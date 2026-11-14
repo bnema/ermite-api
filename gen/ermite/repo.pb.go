@@ -137,6 +137,59 @@ func (IssuesMode) EnumDescriptor() ([]byte, []int) {
 	return file_ermite_repo_proto_rawDescGZIP(), []int{1}
 }
 
+// TrafficRange selects the traffic reporting window.
+type TrafficRange int32
+
+const (
+	// Not set. The server uses 30 days.
+	TrafficRange_TRAFFIC_RANGE_UNSPECIFIED TrafficRange = 0
+	// The last 24 hours, with hourly points.
+	TrafficRange_TRAFFIC_RANGE_24H TrafficRange = 1
+	// The last 30 days, with daily points.
+	TrafficRange_TRAFFIC_RANGE_30D TrafficRange = 2
+)
+
+// Enum value maps for TrafficRange.
+var (
+	TrafficRange_name = map[int32]string{
+		0: "TRAFFIC_RANGE_UNSPECIFIED",
+		1: "TRAFFIC_RANGE_24H",
+		2: "TRAFFIC_RANGE_30D",
+	}
+	TrafficRange_value = map[string]int32{
+		"TRAFFIC_RANGE_UNSPECIFIED": 0,
+		"TRAFFIC_RANGE_24H":         1,
+		"TRAFFIC_RANGE_30D":         2,
+	}
+)
+
+func (x TrafficRange) Enum() *TrafficRange {
+	p := new(TrafficRange)
+	*p = x
+	return p
+}
+
+func (x TrafficRange) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TrafficRange) Descriptor() protoreflect.EnumDescriptor {
+	return file_ermite_repo_proto_enumTypes[2].Descriptor()
+}
+
+func (TrafficRange) Type() protoreflect.EnumType {
+	return &file_ermite_repo_proto_enumTypes[2]
+}
+
+func (x TrafficRange) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TrafficRange.Descriptor instead.
+func (TrafficRange) EnumDescriptor() ([]byte, []int) {
+	return file_ermite_repo_proto_rawDescGZIP(), []int{2}
+}
+
 // RepoSettings are the settings of a repository that govern its merge
 // requests, issues and CI.
 type RepoSettings struct {
@@ -650,6 +703,321 @@ func (x *GetRepoResponse) GetRepo() *Repo {
 	return nil
 }
 
+// TrafficCounts holds traffic counts with bots excluded. Uniques sum
+// visitor-days: a visitor seen on two days counts twice.
+type TrafficCounts struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Views is the number of repository views.
+	Views uint64 `protobuf:"varint,1,opt,name=views,proto3" json:"views,omitempty"`
+	// ViewUniques is the sum of unique viewing visitors per day.
+	ViewUniques uint64 `protobuf:"varint,2,opt,name=view_uniques,json=viewUniques,proto3" json:"view_uniques,omitempty"`
+	// Clones is the number of repository clones.
+	Clones uint64 `protobuf:"varint,3,opt,name=clones,proto3" json:"clones,omitempty"`
+	// CloneUniques is the sum of unique cloning visitors per day.
+	CloneUniques uint64 `protobuf:"varint,4,opt,name=clone_uniques,json=cloneUniques,proto3" json:"clone_uniques,omitempty"`
+	// Partial indicates that the counts are incomplete.
+	Partial       bool `protobuf:"varint,5,opt,name=partial,proto3" json:"partial,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrafficCounts) Reset() {
+	*x = TrafficCounts{}
+	mi := &file_ermite_repo_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrafficCounts) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrafficCounts) ProtoMessage() {}
+
+func (x *TrafficCounts) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_repo_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrafficCounts.ProtoReflect.Descriptor instead.
+func (*TrafficCounts) Descriptor() ([]byte, []int) {
+	return file_ermite_repo_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *TrafficCounts) GetViews() uint64 {
+	if x != nil {
+		return x.Views
+	}
+	return 0
+}
+
+func (x *TrafficCounts) GetViewUniques() uint64 {
+	if x != nil {
+		return x.ViewUniques
+	}
+	return 0
+}
+
+func (x *TrafficCounts) GetClones() uint64 {
+	if x != nil {
+		return x.Clones
+	}
+	return 0
+}
+
+func (x *TrafficCounts) GetCloneUniques() uint64 {
+	if x != nil {
+		return x.CloneUniques
+	}
+	return 0
+}
+
+func (x *TrafficCounts) GetPartial() bool {
+	if x != nil {
+		return x.Partial
+	}
+	return false
+}
+
+// TrafficPoint holds one traffic time bucket.
+type TrafficPoint struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Start is the start of the bucket.
+	Start *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
+	// Counts holds the traffic in the bucket, with bots excluded.
+	Counts        *TrafficCounts `protobuf:"bytes,2,opt,name=counts,proto3" json:"counts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrafficPoint) Reset() {
+	*x = TrafficPoint{}
+	mi := &file_ermite_repo_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrafficPoint) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrafficPoint) ProtoMessage() {}
+
+func (x *TrafficPoint) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_repo_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrafficPoint.ProtoReflect.Descriptor instead.
+func (*TrafficPoint) Descriptor() ([]byte, []int) {
+	return file_ermite_repo_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *TrafficPoint) GetStart() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Start
+	}
+	return nil
+}
+
+func (x *TrafficPoint) GetCounts() *TrafficCounts {
+	if x != nil {
+		return x.Counts
+	}
+	return nil
+}
+
+// TrafficReferrer holds traffic attributed to a referring domain.
+type TrafficReferrer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Domain is the referring domain only, without a path or query.
+	Domain string `protobuf:"bytes,1,opt,name=domain,proto3" json:"domain,omitempty"`
+	// Count is the number of views from this domain, with bots excluded.
+	Count         uint64 `protobuf:"varint,2,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TrafficReferrer) Reset() {
+	*x = TrafficReferrer{}
+	mi := &file_ermite_repo_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrafficReferrer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrafficReferrer) ProtoMessage() {}
+
+func (x *TrafficReferrer) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_repo_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrafficReferrer.ProtoReflect.Descriptor instead.
+func (*TrafficReferrer) Descriptor() ([]byte, []int) {
+	return file_ermite_repo_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *TrafficReferrer) GetDomain() string {
+	if x != nil {
+		return x.Domain
+	}
+	return ""
+}
+
+func (x *TrafficReferrer) GetCount() uint64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+// GetRepoTrafficRequest selects a repository and traffic reporting window.
+type GetRepoTrafficRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Repo is the repository name.
+	Repo string `protobuf:"bytes,1,opt,name=repo,proto3" json:"repo,omitempty"`
+	// Range selects the window. Unspecified means 30 days.
+	Range         TrafficRange `protobuf:"varint,2,opt,name=range,proto3,enum=ermite.TrafficRange" json:"range,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRepoTrafficRequest) Reset() {
+	*x = GetRepoTrafficRequest{}
+	mi := &file_ermite_repo_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRepoTrafficRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRepoTrafficRequest) ProtoMessage() {}
+
+func (x *GetRepoTrafficRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_repo_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRepoTrafficRequest.ProtoReflect.Descriptor instead.
+func (*GetRepoTrafficRequest) Descriptor() ([]byte, []int) {
+	return file_ermite_repo_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetRepoTrafficRequest) GetRepo() string {
+	if x != nil {
+		return x.Repo
+	}
+	return ""
+}
+
+func (x *GetRepoTrafficRequest) GetRange() TrafficRange {
+	if x != nil {
+		return x.Range
+	}
+	return TrafficRange_TRAFFIC_RANGE_UNSPECIFIED
+}
+
+// GetRepoTrafficResponse holds repository traffic with bots excluded.
+type GetRepoTrafficResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Totals holds the counts for the selected window. Uniques sum visitor-days:
+	// a visitor seen on two days counts twice.
+	Totals *TrafficCounts `protobuf:"bytes,1,opt,name=totals,proto3" json:"totals,omitempty"`
+	// Points are hourly for 24 hours or daily for 30 days, oldest first.
+	// Buckets without traffic are zero-filled.
+	Points []*TrafficPoint `protobuf:"bytes,2,rep,name=points,proto3" json:"points,omitempty"`
+	// Referrers are the top 10 referring domains over 30 days, regardless of
+	// the selected range. Only domains are returned, never paths or queries.
+	Referrers     []*TrafficReferrer `protobuf:"bytes,3,rep,name=referrers,proto3" json:"referrers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRepoTrafficResponse) Reset() {
+	*x = GetRepoTrafficResponse{}
+	mi := &file_ermite_repo_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRepoTrafficResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRepoTrafficResponse) ProtoMessage() {}
+
+func (x *GetRepoTrafficResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_repo_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRepoTrafficResponse.ProtoReflect.Descriptor instead.
+func (*GetRepoTrafficResponse) Descriptor() ([]byte, []int) {
+	return file_ermite_repo_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetRepoTrafficResponse) GetTotals() *TrafficCounts {
+	if x != nil {
+		return x.Totals
+	}
+	return nil
+}
+
+func (x *GetRepoTrafficResponse) GetPoints() []*TrafficPoint {
+	if x != nil {
+		return x.Points
+	}
+	return nil
+}
+
+func (x *GetRepoTrafficResponse) GetReferrers() []*TrafficReferrer {
+	if x != nil {
+		return x.Referrers
+	}
+	return nil
+}
+
 // CreateRepoRequest describes the repository to create.
 type CreateRepoRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -669,7 +1037,7 @@ type CreateRepoRequest struct {
 
 func (x *CreateRepoRequest) Reset() {
 	*x = CreateRepoRequest{}
-	mi := &file_ermite_repo_proto_msgTypes[7]
+	mi := &file_ermite_repo_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -681,7 +1049,7 @@ func (x *CreateRepoRequest) String() string {
 func (*CreateRepoRequest) ProtoMessage() {}
 
 func (x *CreateRepoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_repo_proto_msgTypes[7]
+	mi := &file_ermite_repo_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -694,7 +1062,7 @@ func (x *CreateRepoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRepoRequest.ProtoReflect.Descriptor instead.
 func (*CreateRepoRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_repo_proto_rawDescGZIP(), []int{7}
+	return file_ermite_repo_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateRepoRequest) GetName() string {
@@ -736,7 +1104,7 @@ type CreateRepoResponse struct {
 
 func (x *CreateRepoResponse) Reset() {
 	*x = CreateRepoResponse{}
-	mi := &file_ermite_repo_proto_msgTypes[8]
+	mi := &file_ermite_repo_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -748,7 +1116,7 @@ func (x *CreateRepoResponse) String() string {
 func (*CreateRepoResponse) ProtoMessage() {}
 
 func (x *CreateRepoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_repo_proto_msgTypes[8]
+	mi := &file_ermite_repo_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -761,7 +1129,7 @@ func (x *CreateRepoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRepoResponse.ProtoReflect.Descriptor instead.
 func (*CreateRepoResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_repo_proto_rawDescGZIP(), []int{8}
+	return file_ermite_repo_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateRepoResponse) GetRepo() *Repo {
@@ -823,7 +1191,7 @@ type UpdateRepoRequest struct {
 
 func (x *UpdateRepoRequest) Reset() {
 	*x = UpdateRepoRequest{}
-	mi := &file_ermite_repo_proto_msgTypes[9]
+	mi := &file_ermite_repo_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -835,7 +1203,7 @@ func (x *UpdateRepoRequest) String() string {
 func (*UpdateRepoRequest) ProtoMessage() {}
 
 func (x *UpdateRepoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_repo_proto_msgTypes[9]
+	mi := &file_ermite_repo_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -848,7 +1216,7 @@ func (x *UpdateRepoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRepoRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRepoRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_repo_proto_rawDescGZIP(), []int{9}
+	return file_ermite_repo_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UpdateRepoRequest) GetRepo() string {
@@ -932,7 +1300,7 @@ type UpdateRepoResponse struct {
 
 func (x *UpdateRepoResponse) Reset() {
 	*x = UpdateRepoResponse{}
-	mi := &file_ermite_repo_proto_msgTypes[10]
+	mi := &file_ermite_repo_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -944,7 +1312,7 @@ func (x *UpdateRepoResponse) String() string {
 func (*UpdateRepoResponse) ProtoMessage() {}
 
 func (x *UpdateRepoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_repo_proto_msgTypes[10]
+	mi := &file_ermite_repo_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -957,7 +1325,7 @@ func (x *UpdateRepoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRepoResponse.ProtoReflect.Descriptor instead.
 func (*UpdateRepoResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_repo_proto_rawDescGZIP(), []int{10}
+	return file_ermite_repo_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *UpdateRepoResponse) GetRepo() *Repo {
@@ -978,7 +1346,7 @@ type DeleteRepoRequest struct {
 
 func (x *DeleteRepoRequest) Reset() {
 	*x = DeleteRepoRequest{}
-	mi := &file_ermite_repo_proto_msgTypes[11]
+	mi := &file_ermite_repo_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -990,7 +1358,7 @@ func (x *DeleteRepoRequest) String() string {
 func (*DeleteRepoRequest) ProtoMessage() {}
 
 func (x *DeleteRepoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_repo_proto_msgTypes[11]
+	mi := &file_ermite_repo_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1003,7 +1371,7 @@ func (x *DeleteRepoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRepoRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRepoRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_repo_proto_rawDescGZIP(), []int{11}
+	return file_ermite_repo_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteRepoRequest) GetRepo() string {
@@ -1022,7 +1390,7 @@ type DeleteRepoResponse struct {
 
 func (x *DeleteRepoResponse) Reset() {
 	*x = DeleteRepoResponse{}
-	mi := &file_ermite_repo_proto_msgTypes[12]
+	mi := &file_ermite_repo_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1034,7 +1402,7 @@ func (x *DeleteRepoResponse) String() string {
 func (*DeleteRepoResponse) ProtoMessage() {}
 
 func (x *DeleteRepoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_repo_proto_msgTypes[12]
+	mi := &file_ermite_repo_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1047,7 +1415,7 @@ func (x *DeleteRepoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRepoResponse.ProtoReflect.Descriptor instead.
 func (*DeleteRepoResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_repo_proto_rawDescGZIP(), []int{12}
+	return file_ermite_repo_proto_rawDescGZIP(), []int{17}
 }
 
 var File_ermite_repo_proto protoreflect.FileDescriptor
@@ -1091,7 +1459,26 @@ const file_ermite_repo_proto_rawDesc = "" +
 	"\x0eGetRepoRequest\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\"3\n" +
 	"\x0fGetRepoResponse\x12 \n" +
-	"\x04repo\x18\x01 \x01(\v2\f.ermite.RepoR\x04repo\"\x95\x01\n" +
+	"\x04repo\x18\x01 \x01(\v2\f.ermite.RepoR\x04repo\"\x9f\x01\n" +
+	"\rTrafficCounts\x12\x14\n" +
+	"\x05views\x18\x01 \x01(\x04R\x05views\x12!\n" +
+	"\fview_uniques\x18\x02 \x01(\x04R\vviewUniques\x12\x16\n" +
+	"\x06clones\x18\x03 \x01(\x04R\x06clones\x12#\n" +
+	"\rclone_uniques\x18\x04 \x01(\x04R\fcloneUniques\x12\x18\n" +
+	"\apartial\x18\x05 \x01(\bR\apartial\"o\n" +
+	"\fTrafficPoint\x120\n" +
+	"\x05start\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x05start\x12-\n" +
+	"\x06counts\x18\x02 \x01(\v2\x15.ermite.TrafficCountsR\x06counts\"?\n" +
+	"\x0fTrafficReferrer\x12\x16\n" +
+	"\x06domain\x18\x01 \x01(\tR\x06domain\x12\x14\n" +
+	"\x05count\x18\x02 \x01(\x04R\x05count\"W\n" +
+	"\x15GetRepoTrafficRequest\x12\x12\n" +
+	"\x04repo\x18\x01 \x01(\tR\x04repo\x12*\n" +
+	"\x05range\x18\x02 \x01(\x0e2\x14.ermite.TrafficRangeR\x05range\"\xac\x01\n" +
+	"\x16GetRepoTrafficResponse\x12-\n" +
+	"\x06totals\x18\x01 \x01(\v2\x15.ermite.TrafficCountsR\x06totals\x12,\n" +
+	"\x06points\x18\x02 \x03(\v2\x14.ermite.TrafficPointR\x06points\x125\n" +
+	"\treferrers\x18\x03 \x03(\v2\x17.ermite.TrafficReferrerR\treferrers\"\x95\x01\n" +
 	"\x11CreateRepoRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x122\n" +
@@ -1134,10 +1521,15 @@ const file_ermite_repo_proto_rawDesc = "" +
 	"\x17ISSUES_MODE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fISSUES_MODE_OFF\x10\x01\x12\x15\n" +
 	"\x11ISSUES_MODE_OWNER\x10\x02\x12\x16\n" +
-	"\x12ISSUES_MODE_PUBLIC\x10\x032\xda\x02\n" +
+	"\x12ISSUES_MODE_PUBLIC\x10\x03*[\n" +
+	"\fTrafficRange\x12\x1d\n" +
+	"\x19TRAFFIC_RANGE_UNSPECIFIED\x10\x00\x12\x15\n" +
+	"\x11TRAFFIC_RANGE_24H\x10\x01\x12\x15\n" +
+	"\x11TRAFFIC_RANGE_30D\x10\x022\xab\x03\n" +
 	"\vRepoService\x12@\n" +
 	"\tListRepos\x12\x18.ermite.ListReposRequest\x1a\x19.ermite.ListReposResponse\x12:\n" +
-	"\aGetRepo\x12\x16.ermite.GetRepoRequest\x1a\x17.ermite.GetRepoResponse\x12C\n" +
+	"\aGetRepo\x12\x16.ermite.GetRepoRequest\x1a\x17.ermite.GetRepoResponse\x12O\n" +
+	"\x0eGetRepoTraffic\x12\x1d.ermite.GetRepoTrafficRequest\x1a\x1e.ermite.GetRepoTrafficResponse\x12C\n" +
 	"\n" +
 	"CreateRepo\x12\x19.ermite.CreateRepoRequest\x1a\x1a.ermite.CreateRepoResponse\x12C\n" +
 	"\n" +
@@ -1159,60 +1551,74 @@ func file_ermite_repo_proto_rawDescGZIP() []byte {
 	return file_ermite_repo_proto_rawDescData
 }
 
-var file_ermite_repo_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_ermite_repo_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_ermite_repo_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_ermite_repo_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_ermite_repo_proto_goTypes = []any{
-	(Visibility)(0),               // 0: ermite.Visibility
-	(IssuesMode)(0),               // 1: ermite.IssuesMode
-	(*RepoSettings)(nil),          // 2: ermite.RepoSettings
-	(*RepoLanguage)(nil),          // 3: ermite.RepoLanguage
-	(*Repo)(nil),                  // 4: ermite.Repo
-	(*ListReposRequest)(nil),      // 5: ermite.ListReposRequest
-	(*ListReposResponse)(nil),     // 6: ermite.ListReposResponse
-	(*GetRepoRequest)(nil),        // 7: ermite.GetRepoRequest
-	(*GetRepoResponse)(nil),       // 8: ermite.GetRepoResponse
-	(*CreateRepoRequest)(nil),     // 9: ermite.CreateRepoRequest
-	(*CreateRepoResponse)(nil),    // 10: ermite.CreateRepoResponse
-	(*UpdateRepoRequest)(nil),     // 11: ermite.UpdateRepoRequest
-	(*UpdateRepoResponse)(nil),    // 12: ermite.UpdateRepoResponse
-	(*DeleteRepoRequest)(nil),     // 13: ermite.DeleteRepoRequest
-	(*DeleteRepoResponse)(nil),    // 14: ermite.DeleteRepoResponse
-	(MergeMode)(0),                // 15: ermite.MergeMode
-	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil), // 17: google.protobuf.FieldMask
+	(Visibility)(0),                // 0: ermite.Visibility
+	(IssuesMode)(0),                // 1: ermite.IssuesMode
+	(TrafficRange)(0),              // 2: ermite.TrafficRange
+	(*RepoSettings)(nil),           // 3: ermite.RepoSettings
+	(*RepoLanguage)(nil),           // 4: ermite.RepoLanguage
+	(*Repo)(nil),                   // 5: ermite.Repo
+	(*ListReposRequest)(nil),       // 6: ermite.ListReposRequest
+	(*ListReposResponse)(nil),      // 7: ermite.ListReposResponse
+	(*GetRepoRequest)(nil),         // 8: ermite.GetRepoRequest
+	(*GetRepoResponse)(nil),        // 9: ermite.GetRepoResponse
+	(*TrafficCounts)(nil),          // 10: ermite.TrafficCounts
+	(*TrafficPoint)(nil),           // 11: ermite.TrafficPoint
+	(*TrafficReferrer)(nil),        // 12: ermite.TrafficReferrer
+	(*GetRepoTrafficRequest)(nil),  // 13: ermite.GetRepoTrafficRequest
+	(*GetRepoTrafficResponse)(nil), // 14: ermite.GetRepoTrafficResponse
+	(*CreateRepoRequest)(nil),      // 15: ermite.CreateRepoRequest
+	(*CreateRepoResponse)(nil),     // 16: ermite.CreateRepoResponse
+	(*UpdateRepoRequest)(nil),      // 17: ermite.UpdateRepoRequest
+	(*UpdateRepoResponse)(nil),     // 18: ermite.UpdateRepoResponse
+	(*DeleteRepoRequest)(nil),      // 19: ermite.DeleteRepoRequest
+	(*DeleteRepoResponse)(nil),     // 20: ermite.DeleteRepoResponse
+	(MergeMode)(0),                 // 21: ermite.MergeMode
+	(*timestamppb.Timestamp)(nil),  // 22: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),  // 23: google.protobuf.FieldMask
 }
 var file_ermite_repo_proto_depIdxs = []int32{
-	15, // 0: ermite.RepoSettings.allowed_merge_modes:type_name -> ermite.MergeMode
+	21, // 0: ermite.RepoSettings.allowed_merge_modes:type_name -> ermite.MergeMode
 	1,  // 1: ermite.RepoSettings.issues:type_name -> ermite.IssuesMode
 	0,  // 2: ermite.Repo.visibility:type_name -> ermite.Visibility
-	16, // 3: ermite.Repo.created_at:type_name -> google.protobuf.Timestamp
-	16, // 4: ermite.Repo.pushed_at:type_name -> google.protobuf.Timestamp
-	2,  // 5: ermite.Repo.settings:type_name -> ermite.RepoSettings
-	3,  // 6: ermite.Repo.languages:type_name -> ermite.RepoLanguage
-	4,  // 7: ermite.ListReposResponse.repos:type_name -> ermite.Repo
-	4,  // 8: ermite.GetRepoResponse.repo:type_name -> ermite.Repo
-	0,  // 9: ermite.CreateRepoRequest.visibility:type_name -> ermite.Visibility
-	4,  // 10: ermite.CreateRepoResponse.repo:type_name -> ermite.Repo
-	0,  // 11: ermite.UpdateRepoRequest.visibility:type_name -> ermite.Visibility
-	17, // 12: ermite.UpdateRepoRequest.update_mask:type_name -> google.protobuf.FieldMask
-	2,  // 13: ermite.UpdateRepoRequest.settings:type_name -> ermite.RepoSettings
-	1,  // 14: ermite.UpdateRepoRequest.issues:type_name -> ermite.IssuesMode
-	4,  // 15: ermite.UpdateRepoResponse.repo:type_name -> ermite.Repo
-	5,  // 16: ermite.RepoService.ListRepos:input_type -> ermite.ListReposRequest
-	7,  // 17: ermite.RepoService.GetRepo:input_type -> ermite.GetRepoRequest
-	9,  // 18: ermite.RepoService.CreateRepo:input_type -> ermite.CreateRepoRequest
-	11, // 19: ermite.RepoService.UpdateRepo:input_type -> ermite.UpdateRepoRequest
-	13, // 20: ermite.RepoService.DeleteRepo:input_type -> ermite.DeleteRepoRequest
-	6,  // 21: ermite.RepoService.ListRepos:output_type -> ermite.ListReposResponse
-	8,  // 22: ermite.RepoService.GetRepo:output_type -> ermite.GetRepoResponse
-	10, // 23: ermite.RepoService.CreateRepo:output_type -> ermite.CreateRepoResponse
-	12, // 24: ermite.RepoService.UpdateRepo:output_type -> ermite.UpdateRepoResponse
-	14, // 25: ermite.RepoService.DeleteRepo:output_type -> ermite.DeleteRepoResponse
-	21, // [21:26] is the sub-list for method output_type
-	16, // [16:21] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	22, // 3: ermite.Repo.created_at:type_name -> google.protobuf.Timestamp
+	22, // 4: ermite.Repo.pushed_at:type_name -> google.protobuf.Timestamp
+	3,  // 5: ermite.Repo.settings:type_name -> ermite.RepoSettings
+	4,  // 6: ermite.Repo.languages:type_name -> ermite.RepoLanguage
+	5,  // 7: ermite.ListReposResponse.repos:type_name -> ermite.Repo
+	5,  // 8: ermite.GetRepoResponse.repo:type_name -> ermite.Repo
+	22, // 9: ermite.TrafficPoint.start:type_name -> google.protobuf.Timestamp
+	10, // 10: ermite.TrafficPoint.counts:type_name -> ermite.TrafficCounts
+	2,  // 11: ermite.GetRepoTrafficRequest.range:type_name -> ermite.TrafficRange
+	10, // 12: ermite.GetRepoTrafficResponse.totals:type_name -> ermite.TrafficCounts
+	11, // 13: ermite.GetRepoTrafficResponse.points:type_name -> ermite.TrafficPoint
+	12, // 14: ermite.GetRepoTrafficResponse.referrers:type_name -> ermite.TrafficReferrer
+	0,  // 15: ermite.CreateRepoRequest.visibility:type_name -> ermite.Visibility
+	5,  // 16: ermite.CreateRepoResponse.repo:type_name -> ermite.Repo
+	0,  // 17: ermite.UpdateRepoRequest.visibility:type_name -> ermite.Visibility
+	23, // 18: ermite.UpdateRepoRequest.update_mask:type_name -> google.protobuf.FieldMask
+	3,  // 19: ermite.UpdateRepoRequest.settings:type_name -> ermite.RepoSettings
+	1,  // 20: ermite.UpdateRepoRequest.issues:type_name -> ermite.IssuesMode
+	5,  // 21: ermite.UpdateRepoResponse.repo:type_name -> ermite.Repo
+	6,  // 22: ermite.RepoService.ListRepos:input_type -> ermite.ListReposRequest
+	8,  // 23: ermite.RepoService.GetRepo:input_type -> ermite.GetRepoRequest
+	13, // 24: ermite.RepoService.GetRepoTraffic:input_type -> ermite.GetRepoTrafficRequest
+	15, // 25: ermite.RepoService.CreateRepo:input_type -> ermite.CreateRepoRequest
+	17, // 26: ermite.RepoService.UpdateRepo:input_type -> ermite.UpdateRepoRequest
+	19, // 27: ermite.RepoService.DeleteRepo:input_type -> ermite.DeleteRepoRequest
+	7,  // 28: ermite.RepoService.ListRepos:output_type -> ermite.ListReposResponse
+	9,  // 29: ermite.RepoService.GetRepo:output_type -> ermite.GetRepoResponse
+	14, // 30: ermite.RepoService.GetRepoTraffic:output_type -> ermite.GetRepoTrafficResponse
+	16, // 31: ermite.RepoService.CreateRepo:output_type -> ermite.CreateRepoResponse
+	18, // 32: ermite.RepoService.UpdateRepo:output_type -> ermite.UpdateRepoResponse
+	20, // 33: ermite.RepoService.DeleteRepo:output_type -> ermite.DeleteRepoResponse
+	28, // [28:34] is the sub-list for method output_type
+	22, // [22:28] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_ermite_repo_proto_init() }
@@ -1221,14 +1627,14 @@ func file_ermite_repo_proto_init() {
 		return
 	}
 	file_ermite_types_proto_init()
-	file_ermite_repo_proto_msgTypes[9].OneofWrappers = []any{}
+	file_ermite_repo_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ermite_repo_proto_rawDesc), len(file_ermite_repo_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   13,
+			NumEnums:      3,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

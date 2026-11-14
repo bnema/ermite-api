@@ -115,6 +115,10 @@ service RepoService {
   // GetRepo returns one repository. Fails with not_found if it does not exist
   // or is private and not readable by the caller.
   rpc GetRepo(GetRepoRequest) returns (GetRepoResponse);
+  // GetRepoTraffic returns traffic with bots excluded. Anyone may read public
+  // repository traffic; private repository traffic needs repo:read. Fails with
+  // not_found if the repository does not exist or the caller cannot read it.
+  rpc GetRepoTraffic(GetRepoTrafficRequest) returns (GetRepoTrafficResponse);
   // CreateRepo creates an empty repository with the default settings. Needs
   // the repo:write scope. Fails
   // with already_exists if the name is taken and invalid_argument if the name
@@ -157,6 +161,68 @@ message GetRepoRequest {
 message GetRepoResponse {
   // Repo is the repository metadata.
   Repo repo = 1;
+}
+
+// TrafficRange selects the traffic reporting window.
+enum TrafficRange {
+  // Not set. The server uses 30 days.
+  TRAFFIC_RANGE_UNSPECIFIED = 0;
+  // The last 24 hours, with hourly points.
+  TRAFFIC_RANGE_24H = 1;
+  // The last 30 days, with daily points.
+  TRAFFIC_RANGE_30D = 2;
+}
+
+// TrafficCounts holds traffic counts with bots excluded. Uniques sum
+// visitor-days: a visitor seen on two days counts twice.
+message TrafficCounts {
+  // Views is the number of repository views.
+  uint64 views = 1;
+  // ViewUniques is the sum of unique viewing visitors per day.
+  uint64 view_uniques = 2;
+  // Clones is the number of repository clones.
+  uint64 clones = 3;
+  // CloneUniques is the sum of unique cloning visitors per day.
+  uint64 clone_uniques = 4;
+  // Partial indicates that the counts are incomplete.
+  bool partial = 5;
+}
+
+// TrafficPoint holds one traffic time bucket.
+message TrafficPoint {
+  // Start is the start of the bucket.
+  google.protobuf.Timestamp start = 1;
+  // Counts holds the traffic in the bucket, with bots excluded.
+  TrafficCounts counts = 2;
+}
+
+// TrafficReferrer holds traffic attributed to a referring domain.
+message TrafficReferrer {
+  // Domain is the referring domain only, without a path or query.
+  string domain = 1;
+  // Count is the number of views from this domain, with bots excluded.
+  uint64 count = 2;
+}
+
+// GetRepoTrafficRequest selects a repository and traffic reporting window.
+message GetRepoTrafficRequest {
+  // Repo is the repository name.
+  string repo = 1;
+  // Range selects the window. Unspecified means 30 days.
+  TrafficRange range = 2;
+}
+
+// GetRepoTrafficResponse holds repository traffic with bots excluded.
+message GetRepoTrafficResponse {
+  // Totals holds the counts for the selected window. Uniques sum visitor-days:
+  // a visitor seen on two days counts twice.
+  TrafficCounts totals = 1;
+  // Points are hourly for 24 hours or daily for 30 days, oldest first.
+  // Buckets without traffic are zero-filled.
+  repeated TrafficPoint points = 2;
+  // Referrers are the top 10 referring domains over 30 days, regardless of
+  // the selected range. Only domains are returned, never paths or queries.
+  repeated TrafficReferrer referrers = 3;
 }
 
 // CreateRepoRequest describes the repository to create.

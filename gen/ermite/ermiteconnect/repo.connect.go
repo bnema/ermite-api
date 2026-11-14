@@ -30,6 +30,8 @@ const (
 	RepoServiceListReposProcedure = "/ermite.RepoService/ListRepos"
 	// RepoServiceGetRepoProcedure is the procedure name of the RepoService's GetRepo RPC.
 	RepoServiceGetRepoProcedure = "/ermite.RepoService/GetRepo"
+	// RepoServiceGetRepoTrafficProcedure is the procedure name of the RepoService's GetRepoTraffic RPC.
+	RepoServiceGetRepoTrafficProcedure = "/ermite.RepoService/GetRepoTraffic"
 	// RepoServiceCreateRepoProcedure is the procedure name of the RepoService's CreateRepo RPC.
 	RepoServiceCreateRepoProcedure = "/ermite.RepoService/CreateRepo"
 	// RepoServiceUpdateRepoProcedure is the procedure name of the RepoService's UpdateRepo RPC.
@@ -51,6 +53,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     ermite.File_ermite_repo_proto.Services().ByName("RepoService").Methods().ByName("GetRepo"),
 			Procedure:  RepoServiceGetRepoProcedure,
+		}
+	})
+	repoServiceGetRepoTrafficSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     ermite.File_ermite_repo_proto.Services().ByName("RepoService").Methods().ByName("GetRepoTraffic"),
+			Procedure:  RepoServiceGetRepoTrafficProcedure,
 		}
 	})
 	repoServiceCreateRepoSpec = sync.OnceValue(func() connect.Spec {
@@ -83,6 +92,10 @@ type RepoServiceClient interface {
 	// GetRepo returns one repository. Fails with not_found if it does not exist
 	// or is private and not readable by the caller.
 	GetRepo(context.Context, *ermite.GetRepoRequest) (*ermite.GetRepoResponse, error)
+	// GetRepoTraffic returns traffic with bots excluded. Anyone may read public
+	// repository traffic; private repository traffic needs repo:read. Fails with
+	// not_found if the repository does not exist or the caller cannot read it.
+	GetRepoTraffic(context.Context, *ermite.GetRepoTrafficRequest) (*ermite.GetRepoTrafficResponse, error)
 	// CreateRepo creates an empty repository with the default settings. Needs
 	// the repo:write scope. Fails
 	// with already_exists if the name is taken and invalid_argument if the name
@@ -109,6 +122,10 @@ type RepoServiceHandler interface {
 	// GetRepo returns one repository. Fails with not_found if it does not exist
 	// or is private and not readable by the caller.
 	GetRepo(context.Context, *ermite.GetRepoRequest) (*ermite.GetRepoResponse, error)
+	// GetRepoTraffic returns traffic with bots excluded. Anyone may read public
+	// repository traffic; private repository traffic needs repo:read. Fails with
+	// not_found if the repository does not exist or the caller cannot read it.
+	GetRepoTraffic(context.Context, *ermite.GetRepoTrafficRequest) (*ermite.GetRepoTrafficResponse, error)
 	// CreateRepo creates an empty repository with the default settings. Needs
 	// the repo:write scope. Fails
 	// with already_exists if the name is taken and invalid_argument if the name
@@ -128,6 +145,7 @@ func RegisterRepoServiceHandler(server *connect.Server, svc RepoServiceHandler) 
 	server.Register(
 		connect.Method{Spec: repoServiceListReposSpec(), Handler: adapter.listRepos},
 		connect.Method{Spec: repoServiceGetRepoSpec(), Handler: adapter.getRepo},
+		connect.Method{Spec: repoServiceGetRepoTrafficSpec(), Handler: adapter.getRepoTraffic},
 		connect.Method{Spec: repoServiceCreateRepoSpec(), Handler: adapter.createRepo},
 		connect.Method{Spec: repoServiceUpdateRepoSpec(), Handler: adapter.updateRepo},
 		connect.Method{Spec: repoServiceDeleteRepoSpec(), Handler: adapter.deleteRepo},
@@ -143,6 +161,10 @@ func (UnimplementedRepoServiceHandler) ListRepos(context.Context, *ermite.ListRe
 
 func (UnimplementedRepoServiceHandler) GetRepo(context.Context, *ermite.GetRepoRequest) (*ermite.GetRepoResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "ermite.RepoService.GetRepo is not implemented")
+}
+
+func (UnimplementedRepoServiceHandler) GetRepoTraffic(context.Context, *ermite.GetRepoTrafficRequest) (*ermite.GetRepoTrafficResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "ermite.RepoService.GetRepoTraffic is not implemented")
 }
 
 func (UnimplementedRepoServiceHandler) CreateRepo(context.Context, *ermite.CreateRepoRequest) (*ermite.CreateRepoResponse, error) {
@@ -172,6 +194,14 @@ func (c *repoServiceClient) ListRepos(ctx context.Context, req *ermite.ListRepos
 func (c *repoServiceClient) GetRepo(ctx context.Context, req *ermite.GetRepoRequest) (*ermite.GetRepoResponse, error) {
 	var res ermite.GetRepoResponse
 	if err := c.client.CallUnary(ctx, repoServiceGetRepoSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *repoServiceClient) GetRepoTraffic(ctx context.Context, req *ermite.GetRepoTrafficRequest) (*ermite.GetRepoTrafficResponse, error) {
+	var res ermite.GetRepoTrafficResponse
+	if err := c.client.CallUnary(ctx, repoServiceGetRepoTrafficSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -221,6 +251,18 @@ func (h repoServiceHandler) getRepo(ctx context.Context, _ connect.Spec, stream 
 		return err
 	}
 	res, err := h.svc.GetRepo(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h repoServiceHandler) getRepoTraffic(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req ermite.GetRepoTrafficRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetRepoTraffic(ctx, &req)
 	if err != nil {
 		return err
 	}
