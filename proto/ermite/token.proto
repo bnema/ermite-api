@@ -57,6 +57,11 @@ enum Scope {
   // repository list (JournalService, ReleaseService.ListUnreleased). Wire
   // name: journal:read.
   SCOPE_JOURNAL_READ = 14;
+  // SCOPE_RELEASE_DRAFT allows creating draft releases, editing drafts that
+  // stay drafts and managing their assets. It never publishes, unpublishes or
+  // changes a published release, nor deletes releases. Wire name:
+  // release:draft.
+  SCOPE_RELEASE_DRAFT = 15;
 }
 
 // Token describes a stored token. It never contains the secret nor its hash.

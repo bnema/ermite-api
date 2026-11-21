@@ -66,8 +66,10 @@ Servers advertise `releases` in `GetVersionResponse.features`.
 
 Published releases follow repository read access; drafts are visible only to
 writers. Writes require `release:write` (`SCOPE_RELEASE_WRITE = 13`) or a job
-token with `contents: write` for that repository. Branch-limited tokens cannot
-write releases. Unreadable objects return `not_found`. Duplicate tags or asset
+token with `contents: write` for that repository. `release:draft`
+(`SCOPE_RELEASE_DRAFT = 15`, feature `token.release_draft`) only creates
+drafts, edits drafts that stay drafts and manages their assets; other writes
+return `permission_denied`. Branch-limited tokens cannot write releases. Unreadable objects return `not_found`. Duplicate tags or asset
 names return `already_exists`; limits return `resource_exhausted`. Publishing
 requires an existing tag or `target_commitish` to create it; existing tags never
 move. `make_latest` is a boolean pin, and updates use mask presence.
