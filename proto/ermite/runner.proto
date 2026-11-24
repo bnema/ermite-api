@@ -76,11 +76,17 @@ enum RunnerIsolation {
   // One micro-VM per job, destroyed at the end.
   RUNNER_ISOLATION_VM = 1;
   // One container per job with its own Docker daemon, run by the sysbox
-  // runtime. Shares the host kernel.
+  // runtime. Shares the host kernel. Reported by older runners; kept for
+  // existing runners and jobs.
   RUNNER_ISOLATION_CONTAINER_SYSBOX = 2;
   // One privileged container per job with its own Docker daemon. Shares the
   // host kernel and is equivalent to root on the host: the weakest mode.
+  // Reported by older runners; kept for existing runners and jobs.
   RUNNER_ISOLATION_CONTAINER_PRIVILEGED = 3;
+  // One privileged container per job, with its own Docker daemon, on a
+  // rootless Docker or Podman engine. Root in the job is the engine's host
+  // user, never host root. Shares the host kernel.
+  RUNNER_ISOLATION_CONTAINER_ROOTLESS = 4;
 }
 
 // CancelReason says why the server asks a runner to stop a job.

@@ -241,11 +241,17 @@ const (
 	// One micro-VM per job, destroyed at the end.
 	RunnerIsolation_RUNNER_ISOLATION_VM RunnerIsolation = 1
 	// One container per job with its own Docker daemon, run by the sysbox
-	// runtime. Shares the host kernel.
+	// runtime. Shares the host kernel. Reported by older runners; kept for
+	// existing runners and jobs.
 	RunnerIsolation_RUNNER_ISOLATION_CONTAINER_SYSBOX RunnerIsolation = 2
 	// One privileged container per job with its own Docker daemon. Shares the
 	// host kernel and is equivalent to root on the host: the weakest mode.
+	// Reported by older runners; kept for existing runners and jobs.
 	RunnerIsolation_RUNNER_ISOLATION_CONTAINER_PRIVILEGED RunnerIsolation = 3
+	// One privileged container per job, with its own Docker daemon, on a
+	// rootless Docker or Podman engine. Root in the job is the engine's host
+	// user, never host root. Shares the host kernel.
+	RunnerIsolation_RUNNER_ISOLATION_CONTAINER_ROOTLESS RunnerIsolation = 4
 )
 
 // Enum value maps for RunnerIsolation.
@@ -255,12 +261,14 @@ var (
 		1: "RUNNER_ISOLATION_VM",
 		2: "RUNNER_ISOLATION_CONTAINER_SYSBOX",
 		3: "RUNNER_ISOLATION_CONTAINER_PRIVILEGED",
+		4: "RUNNER_ISOLATION_CONTAINER_ROOTLESS",
 	}
 	RunnerIsolation_value = map[string]int32{
 		"RUNNER_ISOLATION_UNSPECIFIED":          0,
 		"RUNNER_ISOLATION_VM":                   1,
 		"RUNNER_ISOLATION_CONTAINER_SYSBOX":     2,
 		"RUNNER_ISOLATION_CONTAINER_PRIVILEGED": 3,
+		"RUNNER_ISOLATION_CONTAINER_ROOTLESS":   4,
 	}
 )
 
@@ -3292,12 +3300,13 @@ const file_ermite_runner_proto_rawDesc = "" +
 	"\x16STEP_STATE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12STEP_STATE_PENDING\x10\x01\x12\x1a\n" +
 	"\x16STEP_STATE_IN_PROGRESS\x10\x02\x12\x18\n" +
-	"\x14STEP_STATE_COMPLETED\x10\x03*\x9e\x01\n" +
+	"\x14STEP_STATE_COMPLETED\x10\x03*\xc7\x01\n" +
 	"\x0fRunnerIsolation\x12 \n" +
 	"\x1cRUNNER_ISOLATION_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13RUNNER_ISOLATION_VM\x10\x01\x12%\n" +
 	"!RUNNER_ISOLATION_CONTAINER_SYSBOX\x10\x02\x12)\n" +
-	"%RUNNER_ISOLATION_CONTAINER_PRIVILEGED\x10\x03*}\n" +
+	"%RUNNER_ISOLATION_CONTAINER_PRIVILEGED\x10\x03\x12'\n" +
+	"#RUNNER_ISOLATION_CONTAINER_ROOTLESS\x10\x04*}\n" +
 	"\fCancelReason\x12\x1d\n" +
 	"\x19CANCEL_REASON_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12CANCEL_REASON_USER\x10\x01\x12\x1b\n" +
