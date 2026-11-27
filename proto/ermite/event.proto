@@ -36,9 +36,12 @@ service EventService {
   // line: follow a log with RunService.GetJobLog). The order of these events
   // is not guaranteed, between jobs and runs or between two updates of the same
   // one: a client keeps the copy with the higher Run.version or
-  // RunJob.version and drops the other. Edits publish issue_edited or merge_request_edited with
-  // the updated item and changed field names. After a gap, clients reload state. A merge publishes
-  // merge_request_merged, then pushed for the target branch.
+  // RunJob.version and drops the other. Issue text edits and merge request text
+  // or target edits publish issue_edited or merge_request_edited with the updated
+  // item and changed field names. After a gap, clients reload state. A merge
+  // publishes merge_request_merged for the parent, then merge_request_edited for
+  // retargeted children (and any auto-merge cancellations), then pushed for the
+  // target branch.
   //
   // The server keeps a bounded buffer of recent events. With resume_after set,
   // buffered events after that id are replayed first, then live events follow.
@@ -157,7 +160,7 @@ message Event {
     IssueResolved issue_resolved = 31;
     // IssueEdited: issue text changed.
     IssueEdited issue_edited = 32;
-    // MergeRequestEdited: merge request text changed.
+    // MergeRequestEdited: merge request text or target changed.
     MergeRequestEdited merge_request_edited = 33;
     // DependencyUpdatesFound: new versions found, owner topic only.
     DependencyUpdatesFound dependency_updates_found = 34;
@@ -425,7 +428,7 @@ message IssueEdited {
   repeated string changed_fields = 2;
 }
 
-// MergeRequestEdited reports a merge request text edit.
+// MergeRequestEdited reports a merge request text edit or target change.
 message MergeRequestEdited {
   // MergeRequest is the updated merge request.
   MergeRequest merge_request = 1;

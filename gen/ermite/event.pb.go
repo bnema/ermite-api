@@ -685,7 +685,7 @@ type Event_IssueEdited struct {
 }
 
 type Event_MergeRequestEdited struct {
-	// MergeRequestEdited: merge request text changed.
+	// MergeRequestEdited: merge request text or target changed.
 	MergeRequestEdited *MergeRequestEdited `protobuf:"bytes,33,opt,name=merge_request_edited,json=mergeRequestEdited,proto3,oneof"`
 }
 
@@ -2495,7 +2495,7 @@ func (x *IssueEdited) GetChangedFields() []string {
 	return nil
 }
 
-// MergeRequestEdited reports a merge request text edit.
+// MergeRequestEdited reports a merge request text edit or target change.
 type MergeRequestEdited struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// MergeRequest is the updated merge request.

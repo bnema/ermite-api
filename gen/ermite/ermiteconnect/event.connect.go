@@ -65,9 +65,12 @@ type EventServiceClient interface {
 	// line: follow a log with RunService.GetJobLog). The order of these events
 	// is not guaranteed, between jobs and runs or between two updates of the same
 	// one: a client keeps the copy with the higher Run.version or
-	// RunJob.version and drops the other. Edits publish issue_edited or merge_request_edited with
-	// the updated item and changed field names. After a gap, clients reload state. A merge publishes
-	// merge_request_merged, then pushed for the target branch.
+	// RunJob.version and drops the other. Issue text edits and merge request text
+	// or target edits publish issue_edited or merge_request_edited with the updated
+	// item and changed field names. After a gap, clients reload state. A merge
+	// publishes merge_request_merged for the parent, then merge_request_edited for
+	// retargeted children (and any auto-merge cancellations), then pushed for the
+	// target branch.
 	//
 	// The server keeps a bounded buffer of recent events. With resume_after set,
 	// buffered events after that id are replayed first, then live events follow.
@@ -137,9 +140,12 @@ type EventServiceHandler interface {
 	// line: follow a log with RunService.GetJobLog). The order of these events
 	// is not guaranteed, between jobs and runs or between two updates of the same
 	// one: a client keeps the copy with the higher Run.version or
-	// RunJob.version and drops the other. Edits publish issue_edited or merge_request_edited with
-	// the updated item and changed field names. After a gap, clients reload state. A merge publishes
-	// merge_request_merged, then pushed for the target branch.
+	// RunJob.version and drops the other. Issue text edits and merge request text
+	// or target edits publish issue_edited or merge_request_edited with the updated
+	// item and changed field names. After a gap, clients reload state. A merge
+	// publishes merge_request_merged for the parent, then merge_request_edited for
+	// retargeted children (and any auto-merge cancellations), then pushed for the
+	// target branch.
 	//
 	// The server keeps a bounded buffer of recent events. With resume_after set,
 	// buffered events after that id are replayed first, then live events follow.

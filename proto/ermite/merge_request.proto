@@ -254,10 +254,16 @@ service MergeRequestService {
   // open merge request already has the same source and target.
   rpc CreateMergeRequest(CreateMergeRequestRequest) returns (CreateMergeRequestResponse);
   // EditMergeRequest updates only present fields. Needs the mr:write scope.
-  // Title and description follow the CreateMergeRequest text rules. Neither
-  // field present gives invalid_argument. Merged requests give
-  // failed_precondition. Open and closed requests can be edited.
-  // Identical values succeed without changing updated_at or emitting events.
+  // At least one field must be present (invalid_argument otherwise); omission
+  // leaves a field unchanged. Title and description follow the CreateMergeRequest
+  // text rules and can be edited on open or closed requests. Merged requests
+  // give failed_precondition. Identical values do not change updated_at or emit
+  // events; sending the current target is also a no-op on a closed request.
+  // Changing the target requires an open request (failed_precondition otherwise).
+  // The new target must be a valid, nonempty, existing branch other than the
+  // source (invalid_argument). Another open request with the same source and
+  // new target gives already_exists. Clients must check for merge_requests.retarget
+  // before sending target_branch, even in mixed edits: older servers ignore it.
   rpc EditMergeRequest(EditMergeRequestRequest) returns (EditMergeRequestResponse);
   // ListMergeRequests lists the merge requests of a repository, highest
   // number (newest) first, optionally restricted to one state. The listed
@@ -328,24 +334,29 @@ service MergeRequestService {
   // again), if the mode is not allowed by RepoSettings, or if a check failed or
   // has not finished, unless ignore_checks is set. Merges of one
   // repository run one at a time. Repeating a call that succeeded fails with
-  // failed_precondition (not open). On success the server publishes
-  // MergeRequestMerged then Pushed for the target branch.
+  // failed_precondition (not open), as does a mismatch with expected_target.
+  // Before returning success, the server makes a best-effort attempt to move
+  // open requests targeting the merged source to the merged target. It skips
+  // children whose source is that target or whose move would duplicate another
+  // open request. Retarget failures are logged and do not fail the merge.
+  // The server publishes MergeRequestMerged, then edits for retargeted children
+  // (and any auto-merge cancellations), then Pushed for the target branch.
   rpc MergeMergeRequest(MergeMergeRequestRequest) returns (MergeMergeRequestResponse);
   // EnableAutoMerge asks the server to merge an open merge request by itself
   // once at least one check passed on its head, every run created on that head
   // is complete, and no check failed. It does not take ignore_checks. Needs
   // the mr:merge scope and, for a token limited to branches, write access to
-  // the target branch
-  // (permission_denied otherwise). The server records the caller, the mode and
-  // the head the caller saw; it merges as the caller, after resolving the caller
-  // again, and cancels the auto-merge if the caller can no longer merge, if the
-  // mode is no longer allowed, if the source branch moves or if the setting is
-  // turned off. Fails with invalid_argument if the mode is not a merge mode or
-  // if head_id is empty or not a commit id, and with failed_precondition if the
-  // merge request is not open, if the source branch no longer points to head_id
-  // ("branch moved, read again"), is a draft,
-  // RepoSettings.allow_auto_merge is off, the mode is not allowed by
-  // RepoSettings, or the server has no CI. Enabling again replaces the mode.
+  // the target branch (permission_denied otherwise). The server records the
+  // caller, mode and reviewed head. It resolves the caller again before merging
+  // as that caller, and cancels auto-merge if the caller can no longer merge, if the
+  // mode is no longer allowed, if the source branch moves, if the request is
+  // retargeted or if the setting is turned off. Fails with invalid_argument if
+  // the mode is not a merge mode or head_id is empty or not a commit id. Fails
+  // with failed_precondition if the request is not open or is a draft, the
+  // source no longer points to head_id ("branch moved, read again"),
+  // expected_target does not match, RepoSettings.allow_auto_merge is off, the
+  // mode is not allowed, or the server has no CI. Enabling again replaces the
+  // mode.
   // Publishes MergeRequestAutoMergeEnabled. Needs the
   // "merge_requests.auto_merge" feature.
   rpc EnableAutoMerge(EnableAutoMergeRequest) returns (EnableAutoMergeResponse);
@@ -395,9 +406,8 @@ message EditMergeRequestRequest {
   // Description replaces the description when present, including empty text.
   // At most 8,000 code points; follows the CreateMergeRequest text rules.
   optional string description = 4;
-  // TargetBranch replaces the target branch when present. The merge request
-  // must be open; the branch must exist, differ from the source branch and
-  // not duplicate another open merge request. A change cancels auto-merge.
+  // TargetBranch replaces the target branch when present. Changing it requires
+  // an open merge request and cancels auto-merge if armed.
   optional string target_branch = 5;
 }
 
@@ -697,17 +707,23 @@ message MergeMergeRequestRequest {
   // MergeRequest.head_id it was shown. Required. The merge happens only if the
   // source branch still points to it.
   string head_id = 4;
-  // DeleteSourceBranch deletes the source branch after the merge. The merge
-  // is refused before anything changes when the source branch is the default
-  // branch of the repository or the source or target of another open merge
-  // request. Servers without the "merge_requests.delete_branch" feature ignore
-  // it.
+  // DeleteSourceBranch requests source branch deletion after the merge. The
+  // merge is refused before anything changes if the source is the default
+  // branch or is used by another open request, except that children eligible
+  // for retargeting do not block the merge. The server checks again before
+  // deletion and keeps the branch if a child still uses it or it has moved.
+  // Servers without "merge_requests.delete_branch" ignore this field.
   bool delete_source_branch = 5;
   // IgnoreChecks merges whatever the checks say. Needs the mr:force-merge
   // scope (permission_denied otherwise). Servers without the
   // "merge_requests.ignore_checks" feature ignore it: check the feature
   // before setting it.
   bool ignore_checks = 6;
+  // ExpectedTarget is the target branch the caller reviewed. When present, the
+  // merge is refused with failed_precondition if the merge request now targets
+  // another branch (it was retargeted): review again. Absent: no check. Servers
+  // advertising merge_requests.retarget honor it.
+  optional string expected_target = 7;
 }
 
 // MergeMergeRequestResponse holds the merged merge request.
@@ -716,11 +732,10 @@ message MergeMergeRequestResponse {
   // merged_commit_id set to the new tip of the target branch and merge_mode
   // set to the mode used.
   MergeRequest merge_request = 1;
-  // SourceBranchDeleted is true when delete_source_branch was set: the server
-  // deletes the branch after answering. The deletion is skipped, and the
-  // branch kept, if the branch moved or another open merge request uses it
-  // by then; the merge stands either way. Watch reports the deletion with a
-  // Pushed event for the source branch.
+  // SourceBranchDeleted acknowledges the deletion request, not its completion.
+  // After answering, the server skips deletion if the branch moved or any open
+  // merge request still uses it. The merge stands either way. Watch reports
+  // actual deletion with a Pushed event for the source branch.
   bool source_branch_deleted = 2;
 }
 
@@ -738,6 +753,11 @@ message EnableAutoMergeRequest {
   // only if the source branch still points to it; failed_precondition (branch
   // moved) otherwise.
   string head_id = 4;
+  // ExpectedTarget is the target branch the caller reviewed. When present,
+  // enabling auto-merge is refused with failed_precondition if the merge
+  // request now targets another branch (it was retargeted): review again.
+  // Absent: no check. Servers advertising merge_requests.retarget honor it.
+  optional string expected_target = 5;
 }
 
 // EnableAutoMergeResponse holds the merge request with auto-merge enabled.

@@ -179,10 +179,16 @@ type MergeRequestServiceClient interface {
 	// open merge request already has the same source and target.
 	CreateMergeRequest(context.Context, *ermite.CreateMergeRequestRequest) (*ermite.CreateMergeRequestResponse, error)
 	// EditMergeRequest updates only present fields. Needs the mr:write scope.
-	// Title and description follow the CreateMergeRequest text rules. Neither
-	// field present gives invalid_argument. Merged requests give
-	// failed_precondition. Open and closed requests can be edited.
-	// Identical values succeed without changing updated_at or emitting events.
+	// At least one field must be present (invalid_argument otherwise); omission
+	// leaves a field unchanged. Title and description follow the CreateMergeRequest
+	// text rules and can be edited on open or closed requests. Merged requests
+	// give failed_precondition. Identical values do not change updated_at or emit
+	// events; sending the current target is also a no-op on a closed request.
+	// Changing the target requires an open request (failed_precondition otherwise).
+	// The new target must be a valid, nonempty, existing branch other than the
+	// source (invalid_argument). Another open request with the same source and
+	// new target gives already_exists. Clients must check for merge_requests.retarget
+	// before sending target_branch, even in mixed edits: older servers ignore it.
 	EditMergeRequest(context.Context, *ermite.EditMergeRequestRequest) (*ermite.EditMergeRequestResponse, error)
 	// ListMergeRequests lists the merge requests of a repository, highest
 	// number (newest) first, optionally restricted to one state. The listed
@@ -253,24 +259,29 @@ type MergeRequestServiceClient interface {
 	// again), if the mode is not allowed by RepoSettings, or if a check failed or
 	// has not finished, unless ignore_checks is set. Merges of one
 	// repository run one at a time. Repeating a call that succeeded fails with
-	// failed_precondition (not open). On success the server publishes
-	// MergeRequestMerged then Pushed for the target branch.
+	// failed_precondition (not open), as does a mismatch with expected_target.
+	// Before returning success, the server makes a best-effort attempt to move
+	// open requests targeting the merged source to the merged target. It skips
+	// children whose source is that target or whose move would duplicate another
+	// open request. Retarget failures are logged and do not fail the merge.
+	// The server publishes MergeRequestMerged, then edits for retargeted children
+	// (and any auto-merge cancellations), then Pushed for the target branch.
 	MergeMergeRequest(context.Context, *ermite.MergeMergeRequestRequest) (*ermite.MergeMergeRequestResponse, error)
 	// EnableAutoMerge asks the server to merge an open merge request by itself
 	// once at least one check passed on its head, every run created on that head
 	// is complete, and no check failed. It does not take ignore_checks. Needs
 	// the mr:merge scope and, for a token limited to branches, write access to
-	// the target branch
-	// (permission_denied otherwise). The server records the caller, the mode and
-	// the head the caller saw; it merges as the caller, after resolving the caller
-	// again, and cancels the auto-merge if the caller can no longer merge, if the
-	// mode is no longer allowed, if the source branch moves or if the setting is
-	// turned off. Fails with invalid_argument if the mode is not a merge mode or
-	// if head_id is empty or not a commit id, and with failed_precondition if the
-	// merge request is not open, if the source branch no longer points to head_id
-	// ("branch moved, read again"), is a draft,
-	// RepoSettings.allow_auto_merge is off, the mode is not allowed by
-	// RepoSettings, or the server has no CI. Enabling again replaces the mode.
+	// the target branch (permission_denied otherwise). The server records the
+	// caller, mode and reviewed head. It resolves the caller again before merging
+	// as that caller, and cancels auto-merge if the caller can no longer merge, if the
+	// mode is no longer allowed, if the source branch moves, if the request is
+	// retargeted or if the setting is turned off. Fails with invalid_argument if
+	// the mode is not a merge mode or head_id is empty or not a commit id. Fails
+	// with failed_precondition if the request is not open or is a draft, the
+	// source no longer points to head_id ("branch moved, read again"),
+	// expected_target does not match, RepoSettings.allow_auto_merge is off, the
+	// mode is not allowed, or the server has no CI. Enabling again replaces the
+	// mode.
 	// Publishes MergeRequestAutoMergeEnabled. Needs the
 	// "merge_requests.auto_merge" feature.
 	EnableAutoMerge(context.Context, *ermite.EnableAutoMergeRequest) (*ermite.EnableAutoMergeResponse, error)
@@ -300,10 +311,16 @@ type MergeRequestServiceHandler interface {
 	// open merge request already has the same source and target.
 	CreateMergeRequest(context.Context, *ermite.CreateMergeRequestRequest) (*ermite.CreateMergeRequestResponse, error)
 	// EditMergeRequest updates only present fields. Needs the mr:write scope.
-	// Title and description follow the CreateMergeRequest text rules. Neither
-	// field present gives invalid_argument. Merged requests give
-	// failed_precondition. Open and closed requests can be edited.
-	// Identical values succeed without changing updated_at or emitting events.
+	// At least one field must be present (invalid_argument otherwise); omission
+	// leaves a field unchanged. Title and description follow the CreateMergeRequest
+	// text rules and can be edited on open or closed requests. Merged requests
+	// give failed_precondition. Identical values do not change updated_at or emit
+	// events; sending the current target is also a no-op on a closed request.
+	// Changing the target requires an open request (failed_precondition otherwise).
+	// The new target must be a valid, nonempty, existing branch other than the
+	// source (invalid_argument). Another open request with the same source and
+	// new target gives already_exists. Clients must check for merge_requests.retarget
+	// before sending target_branch, even in mixed edits: older servers ignore it.
 	EditMergeRequest(context.Context, *ermite.EditMergeRequestRequest) (*ermite.EditMergeRequestResponse, error)
 	// ListMergeRequests lists the merge requests of a repository, highest
 	// number (newest) first, optionally restricted to one state. The listed
@@ -374,24 +391,29 @@ type MergeRequestServiceHandler interface {
 	// again), if the mode is not allowed by RepoSettings, or if a check failed or
 	// has not finished, unless ignore_checks is set. Merges of one
 	// repository run one at a time. Repeating a call that succeeded fails with
-	// failed_precondition (not open). On success the server publishes
-	// MergeRequestMerged then Pushed for the target branch.
+	// failed_precondition (not open), as does a mismatch with expected_target.
+	// Before returning success, the server makes a best-effort attempt to move
+	// open requests targeting the merged source to the merged target. It skips
+	// children whose source is that target or whose move would duplicate another
+	// open request. Retarget failures are logged and do not fail the merge.
+	// The server publishes MergeRequestMerged, then edits for retargeted children
+	// (and any auto-merge cancellations), then Pushed for the target branch.
 	MergeMergeRequest(context.Context, *ermite.MergeMergeRequestRequest) (*ermite.MergeMergeRequestResponse, error)
 	// EnableAutoMerge asks the server to merge an open merge request by itself
 	// once at least one check passed on its head, every run created on that head
 	// is complete, and no check failed. It does not take ignore_checks. Needs
 	// the mr:merge scope and, for a token limited to branches, write access to
-	// the target branch
-	// (permission_denied otherwise). The server records the caller, the mode and
-	// the head the caller saw; it merges as the caller, after resolving the caller
-	// again, and cancels the auto-merge if the caller can no longer merge, if the
-	// mode is no longer allowed, if the source branch moves or if the setting is
-	// turned off. Fails with invalid_argument if the mode is not a merge mode or
-	// if head_id is empty or not a commit id, and with failed_precondition if the
-	// merge request is not open, if the source branch no longer points to head_id
-	// ("branch moved, read again"), is a draft,
-	// RepoSettings.allow_auto_merge is off, the mode is not allowed by
-	// RepoSettings, or the server has no CI. Enabling again replaces the mode.
+	// the target branch (permission_denied otherwise). The server records the
+	// caller, mode and reviewed head. It resolves the caller again before merging
+	// as that caller, and cancels auto-merge if the caller can no longer merge, if the
+	// mode is no longer allowed, if the source branch moves, if the request is
+	// retargeted or if the setting is turned off. Fails with invalid_argument if
+	// the mode is not a merge mode or head_id is empty or not a commit id. Fails
+	// with failed_precondition if the request is not open or is a draft, the
+	// source no longer points to head_id ("branch moved, read again"),
+	// expected_target does not match, RepoSettings.allow_auto_merge is off, the
+	// mode is not allowed, or the server has no CI. Enabling again replaces the
+	// mode.
 	// Publishes MergeRequestAutoMergeEnabled. Needs the
 	// "merge_requests.auto_merge" feature.
 	EnableAutoMerge(context.Context, *ermite.EnableAutoMergeRequest) (*ermite.EnableAutoMergeResponse, error)

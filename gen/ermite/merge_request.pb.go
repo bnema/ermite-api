@@ -1191,9 +1191,8 @@ type EditMergeRequestRequest struct {
 	// Description replaces the description when present, including empty text.
 	// At most 8,000 code points; follows the CreateMergeRequest text rules.
 	Description *string `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	// TargetBranch replaces the target branch when present. The merge request
-	// must be open; the branch must exist, differ from the source branch and
-	// not duplicate another open merge request. A change cancels auto-merge.
+	// TargetBranch replaces the target branch when present. Changing it requires
+	// an open merge request and cancels auto-merge if armed.
 	TargetBranch  *string `protobuf:"bytes,5,opt,name=target_branch,json=targetBranch,proto3,oneof" json:"target_branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2611,19 +2610,25 @@ type MergeMergeRequestRequest struct {
 	// MergeRequest.head_id it was shown. Required. The merge happens only if the
 	// source branch still points to it.
 	HeadId string `protobuf:"bytes,4,opt,name=head_id,json=headId,proto3" json:"head_id,omitempty"`
-	// DeleteSourceBranch deletes the source branch after the merge. The merge
-	// is refused before anything changes when the source branch is the default
-	// branch of the repository or the source or target of another open merge
-	// request. Servers without the "merge_requests.delete_branch" feature ignore
-	// it.
+	// DeleteSourceBranch requests source branch deletion after the merge. The
+	// merge is refused before anything changes if the source is the default
+	// branch or is used by another open request, except that children eligible
+	// for retargeting do not block the merge. The server checks again before
+	// deletion and keeps the branch if a child still uses it or it has moved.
+	// Servers without "merge_requests.delete_branch" ignore this field.
 	DeleteSourceBranch bool `protobuf:"varint,5,opt,name=delete_source_branch,json=deleteSourceBranch,proto3" json:"delete_source_branch,omitempty"`
 	// IgnoreChecks merges whatever the checks say. Needs the mr:force-merge
 	// scope (permission_denied otherwise). Servers without the
 	// "merge_requests.ignore_checks" feature ignore it: check the feature
 	// before setting it.
-	IgnoreChecks  bool `protobuf:"varint,6,opt,name=ignore_checks,json=ignoreChecks,proto3" json:"ignore_checks,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	IgnoreChecks bool `protobuf:"varint,6,opt,name=ignore_checks,json=ignoreChecks,proto3" json:"ignore_checks,omitempty"`
+	// ExpectedTarget is the target branch the caller reviewed. When present, the
+	// merge is refused with failed_precondition if the merge request now targets
+	// another branch (it was retargeted): review again. Absent: no check. Servers
+	// advertising merge_requests.retarget honor it.
+	ExpectedTarget *string `protobuf:"bytes,7,opt,name=expected_target,json=expectedTarget,proto3,oneof" json:"expected_target,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *MergeMergeRequestRequest) Reset() {
@@ -2698,6 +2703,13 @@ func (x *MergeMergeRequestRequest) GetIgnoreChecks() bool {
 	return false
 }
 
+func (x *MergeMergeRequestRequest) GetExpectedTarget() string {
+	if x != nil && x.ExpectedTarget != nil {
+		return *x.ExpectedTarget
+	}
+	return ""
+}
+
 // MergeMergeRequestResponse holds the merged merge request.
 type MergeMergeRequestResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2705,11 +2717,10 @@ type MergeMergeRequestResponse struct {
 	// merged_commit_id set to the new tip of the target branch and merge_mode
 	// set to the mode used.
 	MergeRequest *MergeRequest `protobuf:"bytes,1,opt,name=merge_request,json=mergeRequest,proto3" json:"merge_request,omitempty"`
-	// SourceBranchDeleted is true when delete_source_branch was set: the server
-	// deletes the branch after answering. The deletion is skipped, and the
-	// branch kept, if the branch moved or another open merge request uses it
-	// by then; the merge stands either way. Watch reports the deletion with a
-	// Pushed event for the source branch.
+	// SourceBranchDeleted acknowledges the deletion request, not its completion.
+	// After answering, the server skips deletion if the branch moved or any open
+	// merge request still uses it. The merge stands either way. Watch reports
+	// actual deletion with a Pushed event for the source branch.
 	SourceBranchDeleted bool `protobuf:"varint,2,opt,name=source_branch_deleted,json=sourceBranchDeleted,proto3" json:"source_branch_deleted,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -2773,9 +2784,14 @@ type EnableAutoMergeRequest struct {
 	// MergeRequest.head_id it was shown. Required. The auto-merge is enabled
 	// only if the source branch still points to it; failed_precondition (branch
 	// moved) otherwise.
-	HeadId        string `protobuf:"bytes,4,opt,name=head_id,json=headId,proto3" json:"head_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	HeadId string `protobuf:"bytes,4,opt,name=head_id,json=headId,proto3" json:"head_id,omitempty"`
+	// ExpectedTarget is the target branch the caller reviewed. When present,
+	// enabling auto-merge is refused with failed_precondition if the merge
+	// request now targets another branch (it was retargeted): review again.
+	// Absent: no check. Servers advertising merge_requests.retarget honor it.
+	ExpectedTarget *string `protobuf:"bytes,5,opt,name=expected_target,json=expectedTarget,proto3,oneof" json:"expected_target,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *EnableAutoMergeRequest) Reset() {
@@ -2832,6 +2848,13 @@ func (x *EnableAutoMergeRequest) GetMode() MergeMode {
 func (x *EnableAutoMergeRequest) GetHeadId() string {
 	if x != nil {
 		return x.HeadId
+	}
+	return ""
+}
+
+func (x *EnableAutoMergeRequest) GetExpectedTarget() string {
+	if x != nil && x.ExpectedTarget != nil {
+		return *x.ExpectedTarget
 	}
 	return ""
 }
@@ -3268,22 +3291,26 @@ const file_ermite_merge_request_proto_rawDesc = "" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x03R\x06number\"N\n" +
 	"\x11MarkReadyResponse\x129\n" +
-	"\rmerge_request\x18\x01 \x01(\v2\x14.ermite.MergeRequestR\fmergeRequest\"\xdd\x01\n" +
+	"\rmerge_request\x18\x01 \x01(\v2\x14.ermite.MergeRequestR\fmergeRequest\"\x9f\x02\n" +
 	"\x18MergeMergeRequestRequest\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x03R\x06number\x12%\n" +
 	"\x04mode\x18\x03 \x01(\x0e2\x11.ermite.MergeModeR\x04mode\x12\x17\n" +
 	"\ahead_id\x18\x04 \x01(\tR\x06headId\x120\n" +
 	"\x14delete_source_branch\x18\x05 \x01(\bR\x12deleteSourceBranch\x12#\n" +
-	"\rignore_checks\x18\x06 \x01(\bR\fignoreChecks\"\x8a\x01\n" +
+	"\rignore_checks\x18\x06 \x01(\bR\fignoreChecks\x12,\n" +
+	"\x0fexpected_target\x18\a \x01(\tH\x00R\x0eexpectedTarget\x88\x01\x01B\x12\n" +
+	"\x10_expected_target\"\x8a\x01\n" +
 	"\x19MergeMergeRequestResponse\x129\n" +
 	"\rmerge_request\x18\x01 \x01(\v2\x14.ermite.MergeRequestR\fmergeRequest\x122\n" +
-	"\x15source_branch_deleted\x18\x02 \x01(\bR\x13sourceBranchDeleted\"\x84\x01\n" +
+	"\x15source_branch_deleted\x18\x02 \x01(\bR\x13sourceBranchDeleted\"\xc6\x01\n" +
 	"\x16EnableAutoMergeRequest\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x03R\x06number\x12%\n" +
 	"\x04mode\x18\x03 \x01(\x0e2\x11.ermite.MergeModeR\x04mode\x12\x17\n" +
-	"\ahead_id\x18\x04 \x01(\tR\x06headId\"T\n" +
+	"\ahead_id\x18\x04 \x01(\tR\x06headId\x12,\n" +
+	"\x0fexpected_target\x18\x05 \x01(\tH\x00R\x0eexpectedTarget\x88\x01\x01B\x12\n" +
+	"\x10_expected_target\"T\n" +
 	"\x17EnableAutoMergeResponse\x129\n" +
 	"\rmerge_request\x18\x01 \x01(\v2\x14.ermite.MergeRequestR\fmergeRequest\"D\n" +
 	"\x16CancelAutoMergeRequest\x12\x12\n" +
@@ -3496,6 +3523,8 @@ func file_ermite_merge_request_proto_init() {
 	file_ermite_git_proto_init()
 	file_ermite_types_proto_init()
 	file_ermite_merge_request_proto_msgTypes[7].OneofWrappers = []any{}
+	file_ermite_merge_request_proto_msgTypes[27].OneofWrappers = []any{}
+	file_ermite_merge_request_proto_msgTypes[29].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
