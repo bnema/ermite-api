@@ -2500,7 +2500,7 @@ type MergeRequestEdited struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// MergeRequest is the updated merge request.
 	MergeRequest *MergeRequest `protobuf:"bytes,1,opt,name=merge_request,json=mergeRequest,proto3" json:"merge_request,omitempty"`
-	// ChangedFields names title and/or description.
+	// ChangedFields names title, description and/or target_branch.
 	ChangedFields []string `protobuf:"bytes,2,rep,name=changed_fields,json=changedFields,proto3" json:"changed_fields,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

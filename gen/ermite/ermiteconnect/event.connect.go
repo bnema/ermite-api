@@ -65,7 +65,7 @@ type EventServiceClient interface {
 	// line: follow a log with RunService.GetJobLog). The order of these events
 	// is not guaranteed, between jobs and runs or between two updates of the same
 	// one: a client keeps the copy with the higher Run.version or
-	// RunJob.version and drops the other. Text edits publish issue_edited or merge_request_edited with
+	// RunJob.version and drops the other. Edits publish issue_edited or merge_request_edited with
 	// the updated item and changed field names. After a gap, clients reload state. A merge publishes
 	// merge_request_merged, then pushed for the target branch.
 	//
@@ -137,7 +137,7 @@ type EventServiceHandler interface {
 	// line: follow a log with RunService.GetJobLog). The order of these events
 	// is not guaranteed, between jobs and runs or between two updates of the same
 	// one: a client keeps the copy with the higher Run.version or
-	// RunJob.version and drops the other. Text edits publish issue_edited or merge_request_edited with
+	// RunJob.version and drops the other. Edits publish issue_edited or merge_request_edited with
 	// the updated item and changed field names. After a gap, clients reload state. A merge publishes
 	// merge_request_merged, then pushed for the target branch.
 	//

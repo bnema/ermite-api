@@ -1190,7 +1190,11 @@ type EditMergeRequestRequest struct {
 	Title *string `protobuf:"bytes,3,opt,name=title,proto3,oneof" json:"title,omitempty"`
 	// Description replaces the description when present, including empty text.
 	// At most 8,000 code points; follows the CreateMergeRequest text rules.
-	Description   *string `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Description *string `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	// TargetBranch replaces the target branch when present. The merge request
+	// must be open; the branch must exist, differ from the source branch and
+	// not duplicate another open merge request. A change cancels auto-merge.
+	TargetBranch  *string `protobuf:"bytes,5,opt,name=target_branch,json=targetBranch,proto3,oneof" json:"target_branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1249,6 +1253,13 @@ func (x *EditMergeRequestRequest) GetTitle() string {
 func (x *EditMergeRequestRequest) GetDescription() string {
 	if x != nil && x.Description != nil {
 		return *x.Description
+	}
+	return ""
+}
+
+func (x *EditMergeRequestRequest) GetTargetBranch() string {
+	if x != nil && x.TargetBranch != nil {
+		return *x.TargetBranch
 	}
 	return ""
 }
@@ -3154,14 +3165,16 @@ const file_ermite_merge_request_proto_rawDesc = "" +
 	"\rsource_branch\x18\x04 \x01(\tR\fsourceBranch\x12#\n" +
 	"\rtarget_branch\x18\x05 \x01(\tR\ftargetBranch\"W\n" +
 	"\x1aCreateMergeRequestResponse\x129\n" +
-	"\rmerge_request\x18\x01 \x01(\v2\x14.ermite.MergeRequestR\fmergeRequest\"\xa1\x01\n" +
+	"\rmerge_request\x18\x01 \x01(\v2\x14.ermite.MergeRequestR\fmergeRequest\"\xdd\x01\n" +
 	"\x17EditMergeRequestRequest\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x03R\x06number\x12\x19\n" +
 	"\x05title\x18\x03 \x01(\tH\x00R\x05title\x88\x01\x01\x12%\n" +
-	"\vdescription\x18\x04 \x01(\tH\x01R\vdescription\x88\x01\x01B\b\n" +
+	"\vdescription\x18\x04 \x01(\tH\x01R\vdescription\x88\x01\x01\x12(\n" +
+	"\rtarget_branch\x18\x05 \x01(\tH\x02R\ftargetBranch\x88\x01\x01B\b\n" +
 	"\x06_titleB\x0e\n" +
-	"\f_description\"U\n" +
+	"\f_descriptionB\x10\n" +
+	"\x0e_target_branch\"U\n" +
 	"\x18EditMergeRequestResponse\x129\n" +
 	"\rmerge_request\x18\x01 \x01(\v2\x14.ermite.MergeRequestR\fmergeRequest\"\x9b\x01\n" +
 	"\x18ListMergeRequestsRequest\x12\x12\n" +

@@ -395,6 +395,10 @@ message EditMergeRequestRequest {
   // Description replaces the description when present, including empty text.
   // At most 8,000 code points; follows the CreateMergeRequest text rules.
   optional string description = 4;
+  // TargetBranch replaces the target branch when present. The merge request
+  // must be open; the branch must exist, differ from the source branch and
+  // not duplicate another open merge request. A change cancels auto-merge.
+  optional string target_branch = 5;
 }
 
 // EditMergeRequestResponse holds the updated merge request.
