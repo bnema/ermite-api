@@ -64,6 +64,10 @@ type TokenServiceClient interface {
 	// only in this response and cannot be retrieved later. Fails with
 	// permission_denied when the new token would exceed the caller's limits and
 	// with invalid_argument when scopes is empty or contains SCOPE_UNSPECIFIED.
+	// On servers with "repos.id", an unknown repository name, or one the caller
+	// cannot read, is not_found, or permission_denied when the caller is itself
+	// limited to repositories: the answer never reveals whether a private
+	// repository exists.
 	CreateToken(context.Context, *ermite.CreateTokenRequest) (*ermite.CreateTokenResponse, error)
 	// ListTokens lists stored tokens, newest first.
 	ListTokens(context.Context, *ermite.ListTokensRequest) (*ermite.ListTokensResponse, error)
@@ -84,6 +88,10 @@ type TokenServiceHandler interface {
 	// only in this response and cannot be retrieved later. Fails with
 	// permission_denied when the new token would exceed the caller's limits and
 	// with invalid_argument when scopes is empty or contains SCOPE_UNSPECIFIED.
+	// On servers with "repos.id", an unknown repository name, or one the caller
+	// cannot read, is not_found, or permission_denied when the caller is itself
+	// limited to repositories: the answer never reveals whether a private
+	// repository exists.
 	CreateToken(context.Context, *ermite.CreateTokenRequest) (*ermite.CreateTokenResponse, error)
 	// ListTokens lists stored tokens, newest first.
 	ListTokens(context.Context, *ermite.ListTokensRequest) (*ermite.ListTokensResponse, error)

@@ -387,8 +387,12 @@ type Repo struct {
 	// so the percentages cover part of the tree. Requires the "repos.languages"
 	// feature.
 	LanguagesTruncated bool `protobuf:"varint,11,opt,name=languages_truncated,json=languagesTruncated,proto3" json:"languages_truncated,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Id is the stable, opaque, immutable repository id, assigned at creation
+	// or by migration for older repositories. It is never reused. Set only by
+	// servers with the "repos.id" feature.
+	Id            string `protobuf:"bytes,12,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Repo) Reset() {
@@ -496,6 +500,13 @@ func (x *Repo) GetLanguagesTruncated() bool {
 		return x.LanguagesTruncated
 	}
 	return false
+}
+
+func (x *Repo) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
 }
 
 // ListReposRequest selects a page of repositories.
@@ -1142,8 +1153,7 @@ func (x *CreateRepoResponse) GetRepo() *Repo {
 // UpdateRepoRequest changes some fields of a repository.
 type UpdateRepoRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Repo is the name of the repository to change. Repositories cannot be
-	// renamed.
+	// Repo is the current name of the repository to change.
 	Repo string `protobuf:"bytes,1,opt,name=repo,proto3" json:"repo,omitempty"`
 	// Description is the new description. Used only if update_mask contains
 	// "description"; an empty value then clears it.
@@ -1158,9 +1168,9 @@ type UpdateRepoRequest struct {
 	// UpdateMask lists the fields to change: "description", "visibility",
 	// "default_branch", "topics", "archived", "settings.allowed_merge_modes" and/or
 	// "settings.allow_auto_merge". "settings" stands for the two merge settings
-	// paths. It must not be empty unless issues or ci_auto_cancel is set. Other paths are
-	// invalid_argument, including "settings.issues" and "issues": the issues
-	// field is applied outside the mask.
+	// paths. It must not be empty unless issues, ci_auto_cancel or new_name is
+	// set. Other paths are invalid_argument, including "settings.issues",
+	// "issues" and "new_name": issues and new_name are applied outside the mask.
 	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,5,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	// Settings holds the new merge settings. Only the fields named in
 	// update_mask are used. allowed_merge_modes must then not be empty nor
@@ -1184,7 +1194,25 @@ type UpdateRepoRequest struct {
 	// CiAutoCancel enables automatic cancellation of superseded CI runs. When
 	// absent it is unchanged. Like issues, it is applied outside update_mask
 	// and may be the only change. Changing it requires repo:admin.
-	CiAutoCancel  *bool `protobuf:"varint,10,opt,name=ci_auto_cancel,json=ciAutoCancel,proto3,oneof" json:"ci_auto_cancel,omitempty"`
+	CiAutoCancel *bool `protobuf:"varint,10,opt,name=ci_auto_cancel,json=ciAutoCancel,proto3,oneof" json:"ci_auto_cancel,omitempty"`
+	// NewName renames the repository when present and must follow Repo.name
+	// rules. The current name is a no-op. It is applied outside update_mask and
+	// may be the only change. Merge requests, issues, CI runs, secrets, variables,
+	// settings, releases and traffic follow the repository. Repository grants
+	// follow Repo.id, not the name; branch restrictions are unchanged (see Token.repos).
+	//
+	// RPCs never resolve aliases: they look up the live repository with the
+	// supplied name or return not_found. On the web and over Git HTTPS, every
+	// former name redirects directly to the current name until that former
+	// name is reclaimed or the repository is deleted. This redirect is temporary
+	// (307 or 302, not cacheable as permanent). Callers who cannot read the
+	// repository get not found instead of a redirect.
+	//
+	// Newly issued OIDC tokens use the new name in sub; existing tokens are not
+	// rewritten. Relying parties must update name-based trust policies on rename
+	// because another repository may later take the old name. Requires the
+	// "repo.rename" feature.
+	NewName       *string `protobuf:"bytes,11,opt,name=new_name,json=newName,proto3,oneof" json:"new_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1287,6 +1315,13 @@ func (x *UpdateRepoRequest) GetCiAutoCancel() bool {
 		return *x.CiAutoCancel
 	}
 	return false
+}
+
+func (x *UpdateRepoRequest) GetNewName() string {
+	if x != nil && x.NewName != nil {
+		return *x.NewName
+	}
+	return ""
 }
 
 // UpdateRepoResponse holds the repository after the update.
@@ -1432,7 +1467,7 @@ const file_ermite_repo_proto_rawDesc = "" +
 	"\fRepoLanguage\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\x12\x18\n" +
-	"\apercent\x18\x03 \x01(\x01R\apercent\"\xd6\x03\n" +
+	"\apercent\x18\x03 \x01(\x01R\apercent\"\xe6\x03\n" +
 	"\x04Repo\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x122\n" +
@@ -1448,7 +1483,8 @@ const file_ermite_repo_proto_rawDesc = "" +
 	"\barchived\x18\t \x01(\bR\barchived\x122\n" +
 	"\tlanguages\x18\n" +
 	" \x03(\v2\x14.ermite.RepoLanguageR\tlanguages\x12/\n" +
-	"\x13languages_truncated\x18\v \x01(\bR\x12languagesTruncated\"N\n" +
+	"\x13languages_truncated\x18\v \x01(\bR\x12languagesTruncated\x12\x0e\n" +
+	"\x02id\x18\f \x01(\tR\x02id\"N\n" +
 	"\x10ListReposRequest\x12\x1b\n" +
 	"\tpage_size\x18\x01 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
@@ -1487,7 +1523,7 @@ const file_ermite_repo_proto_rawDesc = "" +
 	"visibility\x12\x16\n" +
 	"\x06topics\x18\x04 \x03(\tR\x06topics\"6\n" +
 	"\x12CreateRepoResponse\x12 \n" +
-	"\x04repo\x18\x01 \x01(\v2\f.ermite.RepoR\x04repo\"\xd3\x03\n" +
+	"\x04repo\x18\x01 \x01(\v2\f.ermite.RepoR\x04repo\"\x80\x04\n" +
 	"\x11UpdateRepoRequest\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x122\n" +
@@ -1502,10 +1538,12 @@ const file_ermite_repo_proto_rawDesc = "" +
 	"\x06issues\x18\b \x01(\x0e2\x12.ermite.IssuesModeH\x00R\x06issues\x88\x01\x01\x12\x1f\n" +
 	"\barchived\x18\t \x01(\bH\x01R\barchived\x88\x01\x01\x12)\n" +
 	"\x0eci_auto_cancel\x18\n" +
-	" \x01(\bH\x02R\fciAutoCancel\x88\x01\x01B\t\n" +
+	" \x01(\bH\x02R\fciAutoCancel\x88\x01\x01\x12\x1e\n" +
+	"\bnew_name\x18\v \x01(\tH\x03R\anewName\x88\x01\x01B\t\n" +
 	"\a_issuesB\v\n" +
 	"\t_archivedB\x11\n" +
-	"\x0f_ci_auto_cancel\"6\n" +
+	"\x0f_ci_auto_cancelB\v\n" +
+	"\t_new_name\"6\n" +
 	"\x12UpdateRepoResponse\x12 \n" +
 	"\x04repo\x18\x01 \x01(\v2\f.ermite.RepoR\x04repo\"'\n" +
 	"\x11DeleteRepoRequest\x12\x12\n" +

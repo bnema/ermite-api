@@ -57,6 +57,13 @@ type EventServiceClient interface {
 	// issue_submitted: it is delivered only on the "owner" topic, never on
 	// "home" or "repo:<name>", and carries no content (see IssueSubmitted).
 	//
+	// Servers with the "repo.rename" feature publish repo_renamed on "home"
+	// and "owner" under their usual access and repository visibility rules,
+	// and on the renamed repository's "repo:<old>" topic as subscribed. After
+	// this event the "repo:<old>" subscription ends; clients resubscribe with
+	// the new name. The subscription never switches to a repository that later
+	// takes the old name. The same rules apply on replay.
+	//
 	// Servers with the feature "ci.runs" also publish run_updated and
 	// job_updated, only on the "repo:<name>" topic of their repository (never on
 	// "home"), subject to the same visibility. They carry the state after the
@@ -131,6 +138,13 @@ type EventServiceHandler interface {
 	// except
 	// issue_submitted: it is delivered only on the "owner" topic, never on
 	// "home" or "repo:<name>", and carries no content (see IssueSubmitted).
+	//
+	// Servers with the "repo.rename" feature publish repo_renamed on "home"
+	// and "owner" under their usual access and repository visibility rules,
+	// and on the renamed repository's "repo:<old>" topic as subscribed. After
+	// this event the "repo:<old>" subscription ends; clients resubscribe with
+	// the new name. The subscription never switches to a repository that later
+	// takes the old name. The same rules apply on replay.
 	//
 	// Servers with the feature "ci.runs" also publish run_updated and
 	// job_updated, only on the "repo:<name>" topic of their repository (never on

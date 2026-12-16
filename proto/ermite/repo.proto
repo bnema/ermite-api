@@ -103,6 +103,10 @@ message Repo {
   // so the percentages cover part of the tree. Requires the "repos.languages"
   // feature.
   bool languages_truncated = 11;
+  // Id is the stable, opaque, immutable repository id, assigned at creation
+  // or by migration for older repositories. It is never reused. Set only by
+  // servers with the "repos.id" feature.
+  string id = 12;
 }
 
 // RepoService manages repositories and their metadata.
@@ -125,7 +129,14 @@ service RepoService {
   // is not valid.
   rpc CreateRepo(CreateRepoRequest) returns (CreateRepoResponse);
   // UpdateRepo changes the fields named in update_mask, including the merge
-  // settings. Needs the repo:admin scope.
+  // settings, and applies fields outside the mask as documented below. Needs
+  // the repo:admin scope. The server validates all requested changes before
+  // applying them atomically. NewName requires the "repo.rename" feature and
+  // a token with no repository or branch limit. A new name that violates
+  // Repo.name rules is invalid_argument; a name taken by another live
+  // repository is already_exists. A rename is failed_precondition if the
+  // repository would still be archived after the request; unarchiving and
+  // renaming in the same call is allowed.
   rpc UpdateRepo(UpdateRepoRequest) returns (UpdateRepoResponse);
   // DeleteRepo deletes a repository. Needs the repo:admin scope. The server
   // moves the data aside rather than destroying it; there is no undelete RPC.
@@ -247,8 +258,7 @@ message CreateRepoResponse {
 
 // UpdateRepoRequest changes some fields of a repository.
 message UpdateRepoRequest {
-  // Repo is the name of the repository to change. Repositories cannot be
-  // renamed.
+  // Repo is the current name of the repository to change.
   string repo = 1;
   // Description is the new description. Used only if update_mask contains
   // "description"; an empty value then clears it.
@@ -263,9 +273,9 @@ message UpdateRepoRequest {
   // UpdateMask lists the fields to change: "description", "visibility",
   // "default_branch", "topics", "archived", "settings.allowed_merge_modes" and/or
   // "settings.allow_auto_merge". "settings" stands for the two merge settings
-  // paths. It must not be empty unless issues or ci_auto_cancel is set. Other paths are
-  // invalid_argument, including "settings.issues" and "issues": the issues
-  // field is applied outside the mask.
+  // paths. It must not be empty unless issues, ci_auto_cancel or new_name is
+  // set. Other paths are invalid_argument, including "settings.issues",
+  // "issues" and "new_name": issues and new_name are applied outside the mask.
   google.protobuf.FieldMask update_mask = 5;
   // Settings holds the new merge settings. Only the fields named in
   // update_mask are used. allowed_merge_modes must then not be empty nor
@@ -290,6 +300,24 @@ message UpdateRepoRequest {
   // absent it is unchanged. Like issues, it is applied outside update_mask
   // and may be the only change. Changing it requires repo:admin.
   optional bool ci_auto_cancel = 10;
+  // NewName renames the repository when present and must follow Repo.name
+  // rules. The current name is a no-op. It is applied outside update_mask and
+  // may be the only change. Merge requests, issues, CI runs, secrets, variables,
+  // settings, releases and traffic follow the repository. Repository grants
+  // follow Repo.id, not the name; branch restrictions are unchanged (see Token.repos).
+  //
+  // RPCs never resolve aliases: they look up the live repository with the
+  // supplied name or return not_found. On the web and over Git HTTPS, every
+  // former name redirects directly to the current name until that former
+  // name is reclaimed or the repository is deleted. This redirect is temporary
+  // (307 or 302, not cacheable as permanent). Callers who cannot read the
+  // repository get not found instead of a redirect.
+  //
+  // Newly issued OIDC tokens use the new name in sub; existing tokens are not
+  // rewritten. Relying parties must update name-based trust policies on rename
+  // because another repository may later take the old name. Requires the
+  // "repo.rename" feature.
+  optional string new_name = 11;
 }
 
 // UpdateRepoResponse holds the repository after the update.

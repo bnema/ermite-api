@@ -102,7 +102,14 @@ type RepoServiceClient interface {
 	// is not valid.
 	CreateRepo(context.Context, *ermite.CreateRepoRequest) (*ermite.CreateRepoResponse, error)
 	// UpdateRepo changes the fields named in update_mask, including the merge
-	// settings. Needs the repo:admin scope.
+	// settings, and applies fields outside the mask as documented below. Needs
+	// the repo:admin scope. The server validates all requested changes before
+	// applying them atomically. NewName requires the "repo.rename" feature and
+	// a token with no repository or branch limit. A new name that violates
+	// Repo.name rules is invalid_argument; a name taken by another live
+	// repository is already_exists. A rename is failed_precondition if the
+	// repository would still be archived after the request; unarchiving and
+	// renaming in the same call is allowed.
 	UpdateRepo(context.Context, *ermite.UpdateRepoRequest) (*ermite.UpdateRepoResponse, error)
 	// DeleteRepo deletes a repository. Needs the repo:admin scope. The server
 	// moves the data aside rather than destroying it; there is no undelete RPC.
@@ -132,7 +139,14 @@ type RepoServiceHandler interface {
 	// is not valid.
 	CreateRepo(context.Context, *ermite.CreateRepoRequest) (*ermite.CreateRepoResponse, error)
 	// UpdateRepo changes the fields named in update_mask, including the merge
-	// settings. Needs the repo:admin scope.
+	// settings, and applies fields outside the mask as documented below. Needs
+	// the repo:admin scope. The server validates all requested changes before
+	// applying them atomically. NewName requires the "repo.rename" feature and
+	// a token with no repository or branch limit. A new name that violates
+	// Repo.name rules is invalid_argument; a name taken by another live
+	// repository is already_exists. A rename is failed_precondition if the
+	// repository would still be archived after the request; unarchiving and
+	// renaming in the same call is allowed.
 	UpdateRepo(context.Context, *ermite.UpdateRepoRequest) (*ermite.UpdateRepoResponse, error)
 	// DeleteRepo deletes a repository. Needs the repo:admin scope. The server
 	// moves the data aside rather than destroying it; there is no undelete RPC.

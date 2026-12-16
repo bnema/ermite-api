@@ -73,8 +73,13 @@ message Token {
   string label = 2;
   // Scopes are the permissions of the token. Never empty.
   repeated Scope scopes = 3;
-  // Repos restricts the token to these repository names. Empty means every
-  // repository.
+  // Repos lists the restricted repositories by their current names in
+  // ListTokens. On servers with "repos.id", use repos_restricted to tell
+  // whether the token is limited. Restrictions follow Repo.id, not the name.
+  // Deleted repositories disappear from the list; reusing a name never
+  // transfers or restores a grant. Branch restrictions are unchanged.
+  // Public repositories stay readable as for anonymous callers. On older
+  // servers, an empty list means no repository restriction.
   repeated string repos = 4;
   // ExpiresAt is when the token stops working. Unset means it never expires.
   google.protobuf.Timestamp expires_at = 5;
@@ -89,6 +94,11 @@ message Token {
   // cannot push tags or other refs, create repositories, or merge into or
   // delete a branch outside its prefixes.
   repeated string branch_prefixes = 8;
+  // ReposRestricted is true when the token is limited to repositories, even
+  // if all of them were deleted and repos is empty (no repository grants).
+  // False means no repository restriction. On servers with "repos.id",
+  // clients must use this field instead of testing whether repos is empty.
+  bool repos_restricted = 9;
 }
 
 // TokenService manages stored tokens. Every RPC needs the token:admin scope.
@@ -102,6 +112,10 @@ service TokenService {
   // only in this response and cannot be retrieved later. Fails with
   // permission_denied when the new token would exceed the caller's limits and
   // with invalid_argument when scopes is empty or contains SCOPE_UNSPECIFIED.
+  // On servers with "repos.id", an unknown repository name, or one the caller
+  // cannot read, is not_found, or permission_denied when the caller is itself
+  // limited to repositories: the answer never reveals whether a private
+  // repository exists.
   rpc CreateToken(CreateTokenRequest) returns (CreateTokenResponse);
   // ListTokens lists stored tokens, newest first.
   rpc ListTokens(ListTokensRequest) returns (ListTokensResponse);
@@ -118,7 +132,10 @@ message CreateTokenRequest {
   // Scopes are the permissions to grant. At least one is required.
   repeated Scope scopes = 2;
   // Repos restricts the token to these repository names. Empty means every
-  // repository.
+  // repository. On servers with "repos.id", every listed repository must
+  // exist (see CreateToken for the error). A repository-limited token
+  // cannot create a repository by pushing: it cannot create an unlisted
+  // repository and cannot list a missing one.
   repeated string repos = 3;
   // ExpiresAt is when the token stops working. Unset means no expiry. It must
   // be in the future.

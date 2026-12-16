@@ -96,7 +96,15 @@ type GetVersionResponse struct {
 	// release_published, release_updated, release_deleted and release_unpublished events.
 	// "repos.archived" covers Repo.archived and UpdateRepoRequest.archived.
 	// "repos.languages" covers Repo.languages.
+	// "repos.id" covers stable repository identity (Repo.id) and identity-based
+	// token grants (Token.repos_restricted and CreateToken repository checks).
+	// "repo.rename" covers UpdateRepoRequest.new_name and repo_renamed.
+	// "ci.runners.priority" covers Runner.priority and RunService.UpdateRunner.
+	// "attachments" covers AttachmentService and repository image attachments.
 	// "deps" covers DepsService, dependency_updates_found and runner deps jobs.
+	// "deps.generate" covers SetDependencyGenerate, RepoDependencyUpdates.generate
+	// and dispatch of DepsJob.generate. This is a server feature; the runner
+	// capability of the same name is advertised separately in FetchJobRequest.kinds.
 	// "deps.runs" covers deps jobs that are jobs of a run (Job.job_token and
 	// Job.run_id set, WatchJob cancel) and RepoDependencyUpdates.run_id.
 	// "deps.auto" covers automatic patch/minor draft merge requests,

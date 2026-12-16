@@ -38,7 +38,7 @@ type WatchRequest struct {
 	// not revealed. It carries the merge request and issue events of every
 	// repository (merge_request_opened, merge_request_merged,
 	// merge_request_closed, merge_request_edited, comment_added, and the issue events), repo_updated
-	// and repo_deleted, plus issue_submitted and dependency_updates_found, delivered nowhere else.
+	// and repo_deleted, plus repo_renamed when supported, issue_submitted and dependency_updates_found, delivered nowhere else.
 	Topics []string `protobuf:"bytes,1,rep,name=topics,proto3" json:"topics,omitempty"`
 	// ResumeAfter is the Event.id of the last event the client has seen. Empty
 	// to receive only new events.
@@ -183,6 +183,7 @@ type Event struct {
 	//	*Event_IssueEdited
 	//	*Event_MergeRequestEdited
 	//	*Event_DependencyUpdatesFound
+	//	*Event_RepoRenamed
 	Kind          isEvent_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -527,6 +528,15 @@ func (x *Event) GetDependencyUpdatesFound() *DependencyUpdatesFound {
 	return nil
 }
 
+func (x *Event) GetRepoRenamed() *RepoRenamed {
+	if x != nil {
+		if x, ok := x.Kind.(*Event_RepoRenamed); ok {
+			return x.RepoRenamed
+		}
+	}
+	return nil
+}
+
 type isEvent_Kind interface {
 	isEvent_Kind()
 }
@@ -694,6 +704,11 @@ type Event_DependencyUpdatesFound struct {
 	DependencyUpdatesFound *DependencyUpdatesFound `protobuf:"bytes,34,opt,name=dependency_updates_found,json=dependencyUpdatesFound,proto3,oneof"`
 }
 
+type Event_RepoRenamed struct {
+	// RepoRenamed: a repository was renamed. Requires the "repo.rename" feature.
+	RepoRenamed *RepoRenamed `protobuf:"bytes,35,opt,name=repo_renamed,json=repoRenamed,proto3,oneof"`
+}
+
 func (*Event_RepoCreated) isEvent_Kind() {}
 
 func (*Event_RepoUpdated) isEvent_Kind() {}
@@ -757,6 +772,8 @@ func (*Event_IssueEdited) isEvent_Kind() {}
 func (*Event_MergeRequestEdited) isEvent_Kind() {}
 
 func (*Event_DependencyUpdatesFound) isEvent_Kind() {}
+
+func (*Event_RepoRenamed) isEvent_Kind() {}
 
 // RepoCreated reports a new repository.
 type RepoCreated struct {
@@ -850,6 +867,61 @@ func (x *RepoUpdated) GetRepo() *Repo {
 	return nil
 }
 
+// RepoRenamed reports a repository rename.
+type RepoRenamed struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// OldName is the name before the rename.
+	OldName string `protobuf:"bytes,1,opt,name=old_name,json=oldName,proto3" json:"old_name,omitempty"`
+	// Repo is the repository after the rename.
+	Repo          *Repo `protobuf:"bytes,2,opt,name=repo,proto3" json:"repo,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RepoRenamed) Reset() {
+	*x = RepoRenamed{}
+	mi := &file_ermite_event_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepoRenamed) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepoRenamed) ProtoMessage() {}
+
+func (x *RepoRenamed) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_event_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RepoRenamed.ProtoReflect.Descriptor instead.
+func (*RepoRenamed) Descriptor() ([]byte, []int) {
+	return file_ermite_event_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *RepoRenamed) GetOldName() string {
+	if x != nil {
+		return x.OldName
+	}
+	return ""
+}
+
+func (x *RepoRenamed) GetRepo() *Repo {
+	if x != nil {
+		return x.Repo
+	}
+	return nil
+}
+
 // RepoDeleted reports a deleted repository.
 type RepoDeleted struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -861,7 +933,7 @@ type RepoDeleted struct {
 
 func (x *RepoDeleted) Reset() {
 	*x = RepoDeleted{}
-	mi := &file_ermite_event_proto_msgTypes[5]
+	mi := &file_ermite_event_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -873,7 +945,7 @@ func (x *RepoDeleted) String() string {
 func (*RepoDeleted) ProtoMessage() {}
 
 func (x *RepoDeleted) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[5]
+	mi := &file_ermite_event_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -886,7 +958,7 @@ func (x *RepoDeleted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepoDeleted.ProtoReflect.Descriptor instead.
 func (*RepoDeleted) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{5}
+	return file_ermite_event_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RepoDeleted) GetRepo() string {
@@ -909,7 +981,7 @@ type Pushed struct {
 
 func (x *Pushed) Reset() {
 	*x = Pushed{}
-	mi := &file_ermite_event_proto_msgTypes[6]
+	mi := &file_ermite_event_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -921,7 +993,7 @@ func (x *Pushed) String() string {
 func (*Pushed) ProtoMessage() {}
 
 func (x *Pushed) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[6]
+	mi := &file_ermite_event_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -934,7 +1006,7 @@ func (x *Pushed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Pushed.ProtoReflect.Descriptor instead.
 func (*Pushed) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{6}
+	return file_ermite_event_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Pushed) GetRepo() string {
@@ -966,7 +1038,7 @@ type RefUpdate struct {
 
 func (x *RefUpdate) Reset() {
 	*x = RefUpdate{}
-	mi := &file_ermite_event_proto_msgTypes[7]
+	mi := &file_ermite_event_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -978,7 +1050,7 @@ func (x *RefUpdate) String() string {
 func (*RefUpdate) ProtoMessage() {}
 
 func (x *RefUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[7]
+	mi := &file_ermite_event_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -991,7 +1063,7 @@ func (x *RefUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefUpdate.ProtoReflect.Descriptor instead.
 func (*RefUpdate) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{7}
+	return file_ermite_event_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *RefUpdate) GetRef() string {
@@ -1026,7 +1098,7 @@ type MergeRequestOpened struct {
 
 func (x *MergeRequestOpened) Reset() {
 	*x = MergeRequestOpened{}
-	mi := &file_ermite_event_proto_msgTypes[8]
+	mi := &file_ermite_event_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1038,7 +1110,7 @@ func (x *MergeRequestOpened) String() string {
 func (*MergeRequestOpened) ProtoMessage() {}
 
 func (x *MergeRequestOpened) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[8]
+	mi := &file_ermite_event_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1051,7 +1123,7 @@ func (x *MergeRequestOpened) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeRequestOpened.ProtoReflect.Descriptor instead.
 func (*MergeRequestOpened) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{8}
+	return file_ermite_event_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *MergeRequestOpened) GetMergeRequest() *MergeRequest {
@@ -1075,7 +1147,7 @@ type MergeRequestMerged struct {
 
 func (x *MergeRequestMerged) Reset() {
 	*x = MergeRequestMerged{}
-	mi := &file_ermite_event_proto_msgTypes[9]
+	mi := &file_ermite_event_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1087,7 +1159,7 @@ func (x *MergeRequestMerged) String() string {
 func (*MergeRequestMerged) ProtoMessage() {}
 
 func (x *MergeRequestMerged) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[9]
+	mi := &file_ermite_event_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1100,7 +1172,7 @@ func (x *MergeRequestMerged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeRequestMerged.ProtoReflect.Descriptor instead.
 func (*MergeRequestMerged) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{9}
+	return file_ermite_event_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *MergeRequestMerged) GetMergeRequest() *MergeRequest {
@@ -1129,7 +1201,7 @@ type MergeRequestAutoMergeEnabled struct {
 
 func (x *MergeRequestAutoMergeEnabled) Reset() {
 	*x = MergeRequestAutoMergeEnabled{}
-	mi := &file_ermite_event_proto_msgTypes[10]
+	mi := &file_ermite_event_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1141,7 +1213,7 @@ func (x *MergeRequestAutoMergeEnabled) String() string {
 func (*MergeRequestAutoMergeEnabled) ProtoMessage() {}
 
 func (x *MergeRequestAutoMergeEnabled) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[10]
+	mi := &file_ermite_event_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1154,7 +1226,7 @@ func (x *MergeRequestAutoMergeEnabled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeRequestAutoMergeEnabled.ProtoReflect.Descriptor instead.
 func (*MergeRequestAutoMergeEnabled) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{10}
+	return file_ermite_event_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *MergeRequestAutoMergeEnabled) GetMergeRequest() *MergeRequest {
@@ -1178,7 +1250,7 @@ type MergeRequestAutoMergeCancelled struct {
 
 func (x *MergeRequestAutoMergeCancelled) Reset() {
 	*x = MergeRequestAutoMergeCancelled{}
-	mi := &file_ermite_event_proto_msgTypes[11]
+	mi := &file_ermite_event_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1190,7 +1262,7 @@ func (x *MergeRequestAutoMergeCancelled) String() string {
 func (*MergeRequestAutoMergeCancelled) ProtoMessage() {}
 
 func (x *MergeRequestAutoMergeCancelled) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[11]
+	mi := &file_ermite_event_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1203,7 +1275,7 @@ func (x *MergeRequestAutoMergeCancelled) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeRequestAutoMergeCancelled.ProtoReflect.Descriptor instead.
 func (*MergeRequestAutoMergeCancelled) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{11}
+	return file_ermite_event_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MergeRequestAutoMergeCancelled) GetMergeRequest() *MergeRequest {
@@ -1238,7 +1310,7 @@ type MergeRequestMergeability struct {
 
 func (x *MergeRequestMergeability) Reset() {
 	*x = MergeRequestMergeability{}
-	mi := &file_ermite_event_proto_msgTypes[12]
+	mi := &file_ermite_event_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1250,7 +1322,7 @@ func (x *MergeRequestMergeability) String() string {
 func (*MergeRequestMergeability) ProtoMessage() {}
 
 func (x *MergeRequestMergeability) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[12]
+	mi := &file_ermite_event_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1263,7 +1335,7 @@ func (x *MergeRequestMergeability) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeRequestMergeability.ProtoReflect.Descriptor instead.
 func (*MergeRequestMergeability) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{12}
+	return file_ermite_event_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *MergeRequestMergeability) GetRepo() string {
@@ -1298,7 +1370,7 @@ type MergeRequestClosed struct {
 
 func (x *MergeRequestClosed) Reset() {
 	*x = MergeRequestClosed{}
-	mi := &file_ermite_event_proto_msgTypes[13]
+	mi := &file_ermite_event_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1310,7 +1382,7 @@ func (x *MergeRequestClosed) String() string {
 func (*MergeRequestClosed) ProtoMessage() {}
 
 func (x *MergeRequestClosed) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[13]
+	mi := &file_ermite_event_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1323,7 +1395,7 @@ func (x *MergeRequestClosed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeRequestClosed.ProtoReflect.Descriptor instead.
 func (*MergeRequestClosed) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{13}
+	return file_ermite_event_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *MergeRequestClosed) GetMergeRequest() *MergeRequest {
@@ -1348,7 +1420,7 @@ type CommentAdded struct {
 
 func (x *CommentAdded) Reset() {
 	*x = CommentAdded{}
-	mi := &file_ermite_event_proto_msgTypes[14]
+	mi := &file_ermite_event_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1360,7 +1432,7 @@ func (x *CommentAdded) String() string {
 func (*CommentAdded) ProtoMessage() {}
 
 func (x *CommentAdded) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[14]
+	mi := &file_ermite_event_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1373,7 +1445,7 @@ func (x *CommentAdded) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentAdded.ProtoReflect.Descriptor instead.
 func (*CommentAdded) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{14}
+	return file_ermite_event_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CommentAdded) GetRepo() string {
@@ -1412,7 +1484,7 @@ type CommentEdited struct {
 
 func (x *CommentEdited) Reset() {
 	*x = CommentEdited{}
-	mi := &file_ermite_event_proto_msgTypes[15]
+	mi := &file_ermite_event_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1424,7 +1496,7 @@ func (x *CommentEdited) String() string {
 func (*CommentEdited) ProtoMessage() {}
 
 func (x *CommentEdited) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[15]
+	mi := &file_ermite_event_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1437,7 +1509,7 @@ func (x *CommentEdited) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentEdited.ProtoReflect.Descriptor instead.
 func (*CommentEdited) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{15}
+	return file_ermite_event_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CommentEdited) GetRepo() string {
@@ -1477,7 +1549,7 @@ type CommentDeleted struct {
 
 func (x *CommentDeleted) Reset() {
 	*x = CommentDeleted{}
-	mi := &file_ermite_event_proto_msgTypes[16]
+	mi := &file_ermite_event_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1489,7 +1561,7 @@ func (x *CommentDeleted) String() string {
 func (*CommentDeleted) ProtoMessage() {}
 
 func (x *CommentDeleted) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[16]
+	mi := &file_ermite_event_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1502,7 +1574,7 @@ func (x *CommentDeleted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentDeleted.ProtoReflect.Descriptor instead.
 func (*CommentDeleted) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{16}
+	return file_ermite_event_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CommentDeleted) GetRepo() string {
@@ -1542,7 +1614,7 @@ type CommentResolved struct {
 
 func (x *CommentResolved) Reset() {
 	*x = CommentResolved{}
-	mi := &file_ermite_event_proto_msgTypes[17]
+	mi := &file_ermite_event_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1554,7 +1626,7 @@ func (x *CommentResolved) String() string {
 func (*CommentResolved) ProtoMessage() {}
 
 func (x *CommentResolved) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[17]
+	mi := &file_ermite_event_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1567,7 +1639,7 @@ func (x *CommentResolved) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommentResolved.ProtoReflect.Descriptor instead.
 func (*CommentResolved) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{17}
+	return file_ermite_event_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *CommentResolved) GetRepo() string {
@@ -1602,7 +1674,7 @@ type IssueOpened struct {
 
 func (x *IssueOpened) Reset() {
 	*x = IssueOpened{}
-	mi := &file_ermite_event_proto_msgTypes[18]
+	mi := &file_ermite_event_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1614,7 +1686,7 @@ func (x *IssueOpened) String() string {
 func (*IssueOpened) ProtoMessage() {}
 
 func (x *IssueOpened) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[18]
+	mi := &file_ermite_event_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1627,7 +1699,7 @@ func (x *IssueOpened) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueOpened.ProtoReflect.Descriptor instead.
 func (*IssueOpened) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{18}
+	return file_ermite_event_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *IssueOpened) GetIssue() *Issue {
@@ -1649,7 +1721,7 @@ type IssueClosed struct {
 
 func (x *IssueClosed) Reset() {
 	*x = IssueClosed{}
-	mi := &file_ermite_event_proto_msgTypes[19]
+	mi := &file_ermite_event_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1661,7 +1733,7 @@ func (x *IssueClosed) String() string {
 func (*IssueClosed) ProtoMessage() {}
 
 func (x *IssueClosed) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[19]
+	mi := &file_ermite_event_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1674,7 +1746,7 @@ func (x *IssueClosed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueClosed.ProtoReflect.Descriptor instead.
 func (*IssueClosed) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{19}
+	return file_ermite_event_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *IssueClosed) GetIssue() *Issue {
@@ -1696,7 +1768,7 @@ type IssueResolved struct {
 
 func (x *IssueResolved) Reset() {
 	*x = IssueResolved{}
-	mi := &file_ermite_event_proto_msgTypes[20]
+	mi := &file_ermite_event_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1708,7 +1780,7 @@ func (x *IssueResolved) String() string {
 func (*IssueResolved) ProtoMessage() {}
 
 func (x *IssueResolved) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[20]
+	mi := &file_ermite_event_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1721,7 +1793,7 @@ func (x *IssueResolved) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueResolved.ProtoReflect.Descriptor instead.
 func (*IssueResolved) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{20}
+	return file_ermite_event_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *IssueResolved) GetIssue() *Issue {
@@ -1742,7 +1814,7 @@ type IssueReopened struct {
 
 func (x *IssueReopened) Reset() {
 	*x = IssueReopened{}
-	mi := &file_ermite_event_proto_msgTypes[21]
+	mi := &file_ermite_event_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1754,7 +1826,7 @@ func (x *IssueReopened) String() string {
 func (*IssueReopened) ProtoMessage() {}
 
 func (x *IssueReopened) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[21]
+	mi := &file_ermite_event_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1767,7 +1839,7 @@ func (x *IssueReopened) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueReopened.ProtoReflect.Descriptor instead.
 func (*IssueReopened) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{21}
+	return file_ermite_event_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *IssueReopened) GetIssue() *Issue {
@@ -1792,7 +1864,7 @@ type IssueCommented struct {
 
 func (x *IssueCommented) Reset() {
 	*x = IssueCommented{}
-	mi := &file_ermite_event_proto_msgTypes[22]
+	mi := &file_ermite_event_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1804,7 +1876,7 @@ func (x *IssueCommented) String() string {
 func (*IssueCommented) ProtoMessage() {}
 
 func (x *IssueCommented) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[22]
+	mi := &file_ermite_event_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1817,7 +1889,7 @@ func (x *IssueCommented) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueCommented.ProtoReflect.Descriptor instead.
 func (*IssueCommented) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{22}
+	return file_ermite_event_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *IssueCommented) GetRepo() string {
@@ -1856,7 +1928,7 @@ type IssueSubmitted struct {
 
 func (x *IssueSubmitted) Reset() {
 	*x = IssueSubmitted{}
-	mi := &file_ermite_event_proto_msgTypes[23]
+	mi := &file_ermite_event_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1868,7 +1940,7 @@ func (x *IssueSubmitted) String() string {
 func (*IssueSubmitted) ProtoMessage() {}
 
 func (x *IssueSubmitted) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[23]
+	mi := &file_ermite_event_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1881,7 +1953,7 @@ func (x *IssueSubmitted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueSubmitted.ProtoReflect.Descriptor instead.
 func (*IssueSubmitted) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{23}
+	return file_ermite_event_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *IssueSubmitted) GetRepo() string {
@@ -1911,7 +1983,7 @@ type Gap struct {
 
 func (x *Gap) Reset() {
 	*x = Gap{}
-	mi := &file_ermite_event_proto_msgTypes[24]
+	mi := &file_ermite_event_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1923,7 +1995,7 @@ func (x *Gap) String() string {
 func (*Gap) ProtoMessage() {}
 
 func (x *Gap) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[24]
+	mi := &file_ermite_event_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1936,7 +2008,7 @@ func (x *Gap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Gap.ProtoReflect.Descriptor instead.
 func (*Gap) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{24}
+	return file_ermite_event_proto_rawDescGZIP(), []int{25}
 }
 
 // RunUpdated reports a CI run that was created or whose status, conclusion or
@@ -1951,7 +2023,7 @@ type RunUpdated struct {
 
 func (x *RunUpdated) Reset() {
 	*x = RunUpdated{}
-	mi := &file_ermite_event_proto_msgTypes[25]
+	mi := &file_ermite_event_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1963,7 +2035,7 @@ func (x *RunUpdated) String() string {
 func (*RunUpdated) ProtoMessage() {}
 
 func (x *RunUpdated) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[25]
+	mi := &file_ermite_event_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1976,7 +2048,7 @@ func (x *RunUpdated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunUpdated.ProtoReflect.Descriptor instead.
 func (*RunUpdated) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{25}
+	return file_ermite_event_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RunUpdated) GetRun() *Run {
@@ -1998,7 +2070,7 @@ type JobUpdated struct {
 
 func (x *JobUpdated) Reset() {
 	*x = JobUpdated{}
-	mi := &file_ermite_event_proto_msgTypes[26]
+	mi := &file_ermite_event_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2010,7 +2082,7 @@ func (x *JobUpdated) String() string {
 func (*JobUpdated) ProtoMessage() {}
 
 func (x *JobUpdated) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[26]
+	mi := &file_ermite_event_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2023,7 +2095,7 @@ func (x *JobUpdated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobUpdated.ProtoReflect.Descriptor instead.
 func (*JobUpdated) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{26}
+	return file_ermite_event_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *JobUpdated) GetJob() *RunJob {
@@ -2052,7 +2124,7 @@ type MirrorFailed struct {
 
 func (x *MirrorFailed) Reset() {
 	*x = MirrorFailed{}
-	mi := &file_ermite_event_proto_msgTypes[27]
+	mi := &file_ermite_event_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2064,7 +2136,7 @@ func (x *MirrorFailed) String() string {
 func (*MirrorFailed) ProtoMessage() {}
 
 func (x *MirrorFailed) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[27]
+	mi := &file_ermite_event_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2077,7 +2149,7 @@ func (x *MirrorFailed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MirrorFailed.ProtoReflect.Descriptor instead.
 func (*MirrorFailed) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{27}
+	return file_ermite_event_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *MirrorFailed) GetRepo() string {
@@ -2113,7 +2185,7 @@ type MirrorRecovered struct {
 
 func (x *MirrorRecovered) Reset() {
 	*x = MirrorRecovered{}
-	mi := &file_ermite_event_proto_msgTypes[28]
+	mi := &file_ermite_event_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2125,7 +2197,7 @@ func (x *MirrorRecovered) String() string {
 func (*MirrorRecovered) ProtoMessage() {}
 
 func (x *MirrorRecovered) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[28]
+	mi := &file_ermite_event_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2138,7 +2210,7 @@ func (x *MirrorRecovered) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MirrorRecovered.ProtoReflect.Descriptor instead.
 func (*MirrorRecovered) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{28}
+	return file_ermite_event_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *MirrorRecovered) GetRepo() string {
@@ -2162,7 +2234,7 @@ type ReleasePublished struct {
 
 func (x *ReleasePublished) Reset() {
 	*x = ReleasePublished{}
-	mi := &file_ermite_event_proto_msgTypes[29]
+	mi := &file_ermite_event_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2174,7 +2246,7 @@ func (x *ReleasePublished) String() string {
 func (*ReleasePublished) ProtoMessage() {}
 
 func (x *ReleasePublished) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[29]
+	mi := &file_ermite_event_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2187,7 +2259,7 @@ func (x *ReleasePublished) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleasePublished.ProtoReflect.Descriptor instead.
 func (*ReleasePublished) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{29}
+	return file_ermite_event_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ReleasePublished) GetRepo() string {
@@ -2239,7 +2311,7 @@ type ReleaseUpdated struct {
 
 func (x *ReleaseUpdated) Reset() {
 	*x = ReleaseUpdated{}
-	mi := &file_ermite_event_proto_msgTypes[30]
+	mi := &file_ermite_event_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2251,7 +2323,7 @@ func (x *ReleaseUpdated) String() string {
 func (*ReleaseUpdated) ProtoMessage() {}
 
 func (x *ReleaseUpdated) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[30]
+	mi := &file_ermite_event_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2264,7 +2336,7 @@ func (x *ReleaseUpdated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseUpdated.ProtoReflect.Descriptor instead.
 func (*ReleaseUpdated) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{30}
+	return file_ermite_event_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ReleaseUpdated) GetRepo() string {
@@ -2314,7 +2386,7 @@ type ReleaseDeleted struct {
 
 func (x *ReleaseDeleted) Reset() {
 	*x = ReleaseDeleted{}
-	mi := &file_ermite_event_proto_msgTypes[31]
+	mi := &file_ermite_event_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2326,7 +2398,7 @@ func (x *ReleaseDeleted) String() string {
 func (*ReleaseDeleted) ProtoMessage() {}
 
 func (x *ReleaseDeleted) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[31]
+	mi := &file_ermite_event_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2339,7 +2411,7 @@ func (x *ReleaseDeleted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseDeleted.ProtoReflect.Descriptor instead.
 func (*ReleaseDeleted) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{31}
+	return file_ermite_event_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ReleaseDeleted) GetRepo() string {
@@ -2377,7 +2449,7 @@ type ReleaseUnpublished struct {
 
 func (x *ReleaseUnpublished) Reset() {
 	*x = ReleaseUnpublished{}
-	mi := &file_ermite_event_proto_msgTypes[32]
+	mi := &file_ermite_event_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2389,7 +2461,7 @@ func (x *ReleaseUnpublished) String() string {
 func (*ReleaseUnpublished) ProtoMessage() {}
 
 func (x *ReleaseUnpublished) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[32]
+	mi := &file_ermite_event_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2402,7 +2474,7 @@ func (x *ReleaseUnpublished) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseUnpublished.ProtoReflect.Descriptor instead.
 func (*ReleaseUnpublished) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{32}
+	return file_ermite_event_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ReleaseUnpublished) GetRepo() string {
@@ -2453,7 +2525,7 @@ type IssueEdited struct {
 
 func (x *IssueEdited) Reset() {
 	*x = IssueEdited{}
-	mi := &file_ermite_event_proto_msgTypes[33]
+	mi := &file_ermite_event_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2465,7 +2537,7 @@ func (x *IssueEdited) String() string {
 func (*IssueEdited) ProtoMessage() {}
 
 func (x *IssueEdited) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[33]
+	mi := &file_ermite_event_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2478,7 +2550,7 @@ func (x *IssueEdited) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IssueEdited.ProtoReflect.Descriptor instead.
 func (*IssueEdited) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{33}
+	return file_ermite_event_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *IssueEdited) GetIssue() *Issue {
@@ -2508,7 +2580,7 @@ type MergeRequestEdited struct {
 
 func (x *MergeRequestEdited) Reset() {
 	*x = MergeRequestEdited{}
-	mi := &file_ermite_event_proto_msgTypes[34]
+	mi := &file_ermite_event_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2520,7 +2592,7 @@ func (x *MergeRequestEdited) String() string {
 func (*MergeRequestEdited) ProtoMessage() {}
 
 func (x *MergeRequestEdited) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[34]
+	mi := &file_ermite_event_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2533,7 +2605,7 @@ func (x *MergeRequestEdited) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MergeRequestEdited.ProtoReflect.Descriptor instead.
 func (*MergeRequestEdited) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{34}
+	return file_ermite_event_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *MergeRequestEdited) GetMergeRequest() *MergeRequest {
@@ -2564,7 +2636,7 @@ type DependencyUpdatesFound struct {
 
 func (x *DependencyUpdatesFound) Reset() {
 	*x = DependencyUpdatesFound{}
-	mi := &file_ermite_event_proto_msgTypes[35]
+	mi := &file_ermite_event_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2576,7 +2648,7 @@ func (x *DependencyUpdatesFound) String() string {
 func (*DependencyUpdatesFound) ProtoMessage() {}
 
 func (x *DependencyUpdatesFound) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_event_proto_msgTypes[35]
+	mi := &file_ermite_event_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2589,7 +2661,7 @@ func (x *DependencyUpdatesFound) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DependencyUpdatesFound.ProtoReflect.Descriptor instead.
 func (*DependencyUpdatesFound) Descriptor() ([]byte, []int) {
-	return file_ermite_event_proto_rawDescGZIP(), []int{35}
+	return file_ermite_event_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *DependencyUpdatesFound) GetRepo() string {
@@ -2615,7 +2687,7 @@ const file_ermite_event_proto_rawDesc = "" +
 	"\x06topics\x18\x01 \x03(\tR\x06topics\x12!\n" +
 	"\fresume_after\x18\x02 \x01(\tR\vresumeAfter\"4\n" +
 	"\rWatchResponse\x12#\n" +
-	"\x05event\x18\x01 \x01(\v2\r.ermite.EventR\x05event\"\xf5\x11\n" +
+	"\x05event\x18\x01 \x01(\v2\r.ermite.EventR\x05event\"\xaf\x12\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12.\n" +
 	"\x04time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x128\n" +
@@ -2653,12 +2725,16 @@ const file_ermite_event_proto_rawDesc = "" +
 	"\x0eissue_resolved\x18\x1f \x01(\v2\x15.ermite.IssueResolvedH\x00R\rissueResolved\x128\n" +
 	"\fissue_edited\x18  \x01(\v2\x13.ermite.IssueEditedH\x00R\vissueEdited\x12N\n" +
 	"\x14merge_request_edited\x18! \x01(\v2\x1a.ermite.MergeRequestEditedH\x00R\x12mergeRequestEdited\x12Z\n" +
-	"\x18dependency_updates_found\x18\" \x01(\v2\x1e.ermite.DependencyUpdatesFoundH\x00R\x16dependencyUpdatesFoundB\x06\n" +
+	"\x18dependency_updates_found\x18\" \x01(\v2\x1e.ermite.DependencyUpdatesFoundH\x00R\x16dependencyUpdatesFound\x128\n" +
+	"\frepo_renamed\x18# \x01(\v2\x13.ermite.RepoRenamedH\x00R\vrepoRenamedB\x06\n" +
 	"\x04kind\"/\n" +
 	"\vRepoCreated\x12 \n" +
 	"\x04repo\x18\x01 \x01(\v2\f.ermite.RepoR\x04repo\"/\n" +
 	"\vRepoUpdated\x12 \n" +
-	"\x04repo\x18\x01 \x01(\v2\f.ermite.RepoR\x04repo\"!\n" +
+	"\x04repo\x18\x01 \x01(\v2\f.ermite.RepoR\x04repo\"J\n" +
+	"\vRepoRenamed\x12\x19\n" +
+	"\bold_name\x18\x01 \x01(\tR\aoldName\x12 \n" +
+	"\x04repo\x18\x02 \x01(\v2\f.ermite.RepoR\x04repo\"!\n" +
 	"\vRepoDeleted\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\"P\n" +
 	"\x06Pushed\x12\x12\n" +
@@ -2784,120 +2860,123 @@ func file_ermite_event_proto_rawDescGZIP() []byte {
 	return file_ermite_event_proto_rawDescData
 }
 
-var file_ermite_event_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_ermite_event_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_ermite_event_proto_goTypes = []any{
 	(*WatchRequest)(nil),                   // 0: ermite.WatchRequest
 	(*WatchResponse)(nil),                  // 1: ermite.WatchResponse
 	(*Event)(nil),                          // 2: ermite.Event
 	(*RepoCreated)(nil),                    // 3: ermite.RepoCreated
 	(*RepoUpdated)(nil),                    // 4: ermite.RepoUpdated
-	(*RepoDeleted)(nil),                    // 5: ermite.RepoDeleted
-	(*Pushed)(nil),                         // 6: ermite.Pushed
-	(*RefUpdate)(nil),                      // 7: ermite.RefUpdate
-	(*MergeRequestOpened)(nil),             // 8: ermite.MergeRequestOpened
-	(*MergeRequestMerged)(nil),             // 9: ermite.MergeRequestMerged
-	(*MergeRequestAutoMergeEnabled)(nil),   // 10: ermite.MergeRequestAutoMergeEnabled
-	(*MergeRequestAutoMergeCancelled)(nil), // 11: ermite.MergeRequestAutoMergeCancelled
-	(*MergeRequestMergeability)(nil),       // 12: ermite.MergeRequestMergeability
-	(*MergeRequestClosed)(nil),             // 13: ermite.MergeRequestClosed
-	(*CommentAdded)(nil),                   // 14: ermite.CommentAdded
-	(*CommentEdited)(nil),                  // 15: ermite.CommentEdited
-	(*CommentDeleted)(nil),                 // 16: ermite.CommentDeleted
-	(*CommentResolved)(nil),                // 17: ermite.CommentResolved
-	(*IssueOpened)(nil),                    // 18: ermite.IssueOpened
-	(*IssueClosed)(nil),                    // 19: ermite.IssueClosed
-	(*IssueResolved)(nil),                  // 20: ermite.IssueResolved
-	(*IssueReopened)(nil),                  // 21: ermite.IssueReopened
-	(*IssueCommented)(nil),                 // 22: ermite.IssueCommented
-	(*IssueSubmitted)(nil),                 // 23: ermite.IssueSubmitted
-	(*Gap)(nil),                            // 24: ermite.Gap
-	(*RunUpdated)(nil),                     // 25: ermite.RunUpdated
-	(*JobUpdated)(nil),                     // 26: ermite.JobUpdated
-	(*MirrorFailed)(nil),                   // 27: ermite.MirrorFailed
-	(*MirrorRecovered)(nil),                // 28: ermite.MirrorRecovered
-	(*ReleasePublished)(nil),               // 29: ermite.ReleasePublished
-	(*ReleaseUpdated)(nil),                 // 30: ermite.ReleaseUpdated
-	(*ReleaseDeleted)(nil),                 // 31: ermite.ReleaseDeleted
-	(*ReleaseUnpublished)(nil),             // 32: ermite.ReleaseUnpublished
-	(*IssueEdited)(nil),                    // 33: ermite.IssueEdited
-	(*MergeRequestEdited)(nil),             // 34: ermite.MergeRequestEdited
-	(*DependencyUpdatesFound)(nil),         // 35: ermite.DependencyUpdatesFound
-	(*timestamppb.Timestamp)(nil),          // 36: google.protobuf.Timestamp
-	(*Repo)(nil),                           // 37: ermite.Repo
-	(*MergeRequest)(nil),                   // 38: ermite.MergeRequest
-	(*Mergeability)(nil),                   // 39: ermite.Mergeability
-	(*Comment)(nil),                        // 40: ermite.Comment
-	(*Issue)(nil),                          // 41: ermite.Issue
-	(*IssueComment)(nil),                   // 42: ermite.IssueComment
-	(*Run)(nil),                            // 43: ermite.Run
-	(*RunJob)(nil),                         // 44: ermite.RunJob
-	(MirrorState)(0),                       // 45: ermite.MirrorState
+	(*RepoRenamed)(nil),                    // 5: ermite.RepoRenamed
+	(*RepoDeleted)(nil),                    // 6: ermite.RepoDeleted
+	(*Pushed)(nil),                         // 7: ermite.Pushed
+	(*RefUpdate)(nil),                      // 8: ermite.RefUpdate
+	(*MergeRequestOpened)(nil),             // 9: ermite.MergeRequestOpened
+	(*MergeRequestMerged)(nil),             // 10: ermite.MergeRequestMerged
+	(*MergeRequestAutoMergeEnabled)(nil),   // 11: ermite.MergeRequestAutoMergeEnabled
+	(*MergeRequestAutoMergeCancelled)(nil), // 12: ermite.MergeRequestAutoMergeCancelled
+	(*MergeRequestMergeability)(nil),       // 13: ermite.MergeRequestMergeability
+	(*MergeRequestClosed)(nil),             // 14: ermite.MergeRequestClosed
+	(*CommentAdded)(nil),                   // 15: ermite.CommentAdded
+	(*CommentEdited)(nil),                  // 16: ermite.CommentEdited
+	(*CommentDeleted)(nil),                 // 17: ermite.CommentDeleted
+	(*CommentResolved)(nil),                // 18: ermite.CommentResolved
+	(*IssueOpened)(nil),                    // 19: ermite.IssueOpened
+	(*IssueClosed)(nil),                    // 20: ermite.IssueClosed
+	(*IssueResolved)(nil),                  // 21: ermite.IssueResolved
+	(*IssueReopened)(nil),                  // 22: ermite.IssueReopened
+	(*IssueCommented)(nil),                 // 23: ermite.IssueCommented
+	(*IssueSubmitted)(nil),                 // 24: ermite.IssueSubmitted
+	(*Gap)(nil),                            // 25: ermite.Gap
+	(*RunUpdated)(nil),                     // 26: ermite.RunUpdated
+	(*JobUpdated)(nil),                     // 27: ermite.JobUpdated
+	(*MirrorFailed)(nil),                   // 28: ermite.MirrorFailed
+	(*MirrorRecovered)(nil),                // 29: ermite.MirrorRecovered
+	(*ReleasePublished)(nil),               // 30: ermite.ReleasePublished
+	(*ReleaseUpdated)(nil),                 // 31: ermite.ReleaseUpdated
+	(*ReleaseDeleted)(nil),                 // 32: ermite.ReleaseDeleted
+	(*ReleaseUnpublished)(nil),             // 33: ermite.ReleaseUnpublished
+	(*IssueEdited)(nil),                    // 34: ermite.IssueEdited
+	(*MergeRequestEdited)(nil),             // 35: ermite.MergeRequestEdited
+	(*DependencyUpdatesFound)(nil),         // 36: ermite.DependencyUpdatesFound
+	(*timestamppb.Timestamp)(nil),          // 37: google.protobuf.Timestamp
+	(*Repo)(nil),                           // 38: ermite.Repo
+	(*MergeRequest)(nil),                   // 39: ermite.MergeRequest
+	(*Mergeability)(nil),                   // 40: ermite.Mergeability
+	(*Comment)(nil),                        // 41: ermite.Comment
+	(*Issue)(nil),                          // 42: ermite.Issue
+	(*IssueComment)(nil),                   // 43: ermite.IssueComment
+	(*Run)(nil),                            // 44: ermite.Run
+	(*RunJob)(nil),                         // 45: ermite.RunJob
+	(MirrorState)(0),                       // 46: ermite.MirrorState
 }
 var file_ermite_event_proto_depIdxs = []int32{
 	2,  // 0: ermite.WatchResponse.event:type_name -> ermite.Event
-	36, // 1: ermite.Event.time:type_name -> google.protobuf.Timestamp
+	37, // 1: ermite.Event.time:type_name -> google.protobuf.Timestamp
 	3,  // 2: ermite.Event.repo_created:type_name -> ermite.RepoCreated
 	4,  // 3: ermite.Event.repo_updated:type_name -> ermite.RepoUpdated
-	5,  // 4: ermite.Event.repo_deleted:type_name -> ermite.RepoDeleted
-	6,  // 5: ermite.Event.pushed:type_name -> ermite.Pushed
-	24, // 6: ermite.Event.gap:type_name -> ermite.Gap
-	8,  // 7: ermite.Event.merge_request_opened:type_name -> ermite.MergeRequestOpened
-	9,  // 8: ermite.Event.merge_request_merged:type_name -> ermite.MergeRequestMerged
-	13, // 9: ermite.Event.merge_request_closed:type_name -> ermite.MergeRequestClosed
-	14, // 10: ermite.Event.comment_added:type_name -> ermite.CommentAdded
-	25, // 11: ermite.Event.run_updated:type_name -> ermite.RunUpdated
-	26, // 12: ermite.Event.job_updated:type_name -> ermite.JobUpdated
-	15, // 13: ermite.Event.comment_edited:type_name -> ermite.CommentEdited
-	16, // 14: ermite.Event.comment_deleted:type_name -> ermite.CommentDeleted
-	17, // 15: ermite.Event.comment_resolved:type_name -> ermite.CommentResolved
-	18, // 16: ermite.Event.issue_opened:type_name -> ermite.IssueOpened
-	19, // 17: ermite.Event.issue_closed:type_name -> ermite.IssueClosed
-	21, // 18: ermite.Event.issue_reopened:type_name -> ermite.IssueReopened
-	22, // 19: ermite.Event.issue_commented:type_name -> ermite.IssueCommented
-	23, // 20: ermite.Event.issue_submitted:type_name -> ermite.IssueSubmitted
-	12, // 21: ermite.Event.merge_request_mergeability:type_name -> ermite.MergeRequestMergeability
-	27, // 22: ermite.Event.mirror_failed:type_name -> ermite.MirrorFailed
-	28, // 23: ermite.Event.mirror_recovered:type_name -> ermite.MirrorRecovered
-	10, // 24: ermite.Event.merge_request_auto_merge_enabled:type_name -> ermite.MergeRequestAutoMergeEnabled
-	11, // 25: ermite.Event.merge_request_auto_merge_cancelled:type_name -> ermite.MergeRequestAutoMergeCancelled
-	29, // 26: ermite.Event.release_published:type_name -> ermite.ReleasePublished
-	30, // 27: ermite.Event.release_updated:type_name -> ermite.ReleaseUpdated
-	31, // 28: ermite.Event.release_deleted:type_name -> ermite.ReleaseDeleted
-	32, // 29: ermite.Event.release_unpublished:type_name -> ermite.ReleaseUnpublished
-	20, // 30: ermite.Event.issue_resolved:type_name -> ermite.IssueResolved
-	33, // 31: ermite.Event.issue_edited:type_name -> ermite.IssueEdited
-	34, // 32: ermite.Event.merge_request_edited:type_name -> ermite.MergeRequestEdited
-	35, // 33: ermite.Event.dependency_updates_found:type_name -> ermite.DependencyUpdatesFound
-	37, // 34: ermite.RepoCreated.repo:type_name -> ermite.Repo
-	37, // 35: ermite.RepoUpdated.repo:type_name -> ermite.Repo
-	7,  // 36: ermite.Pushed.ref_updates:type_name -> ermite.RefUpdate
-	38, // 37: ermite.MergeRequestOpened.merge_request:type_name -> ermite.MergeRequest
-	38, // 38: ermite.MergeRequestMerged.merge_request:type_name -> ermite.MergeRequest
-	38, // 39: ermite.MergeRequestAutoMergeEnabled.merge_request:type_name -> ermite.MergeRequest
-	38, // 40: ermite.MergeRequestAutoMergeCancelled.merge_request:type_name -> ermite.MergeRequest
-	39, // 41: ermite.MergeRequestMergeability.mergeability:type_name -> ermite.Mergeability
-	38, // 42: ermite.MergeRequestClosed.merge_request:type_name -> ermite.MergeRequest
-	40, // 43: ermite.CommentAdded.comment:type_name -> ermite.Comment
-	40, // 44: ermite.CommentEdited.comment:type_name -> ermite.Comment
-	40, // 45: ermite.CommentDeleted.comment:type_name -> ermite.Comment
-	40, // 46: ermite.CommentResolved.comment:type_name -> ermite.Comment
-	41, // 47: ermite.IssueOpened.issue:type_name -> ermite.Issue
-	41, // 48: ermite.IssueClosed.issue:type_name -> ermite.Issue
-	41, // 49: ermite.IssueResolved.issue:type_name -> ermite.Issue
-	41, // 50: ermite.IssueReopened.issue:type_name -> ermite.Issue
-	42, // 51: ermite.IssueCommented.comment:type_name -> ermite.IssueComment
-	43, // 52: ermite.RunUpdated.run:type_name -> ermite.Run
-	44, // 53: ermite.JobUpdated.job:type_name -> ermite.RunJob
-	45, // 54: ermite.MirrorFailed.state:type_name -> ermite.MirrorState
-	41, // 55: ermite.IssueEdited.issue:type_name -> ermite.Issue
-	38, // 56: ermite.MergeRequestEdited.merge_request:type_name -> ermite.MergeRequest
-	0,  // 57: ermite.EventService.Watch:input_type -> ermite.WatchRequest
-	1,  // 58: ermite.EventService.Watch:output_type -> ermite.WatchResponse
-	58, // [58:59] is the sub-list for method output_type
-	57, // [57:58] is the sub-list for method input_type
-	57, // [57:57] is the sub-list for extension type_name
-	57, // [57:57] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	6,  // 4: ermite.Event.repo_deleted:type_name -> ermite.RepoDeleted
+	7,  // 5: ermite.Event.pushed:type_name -> ermite.Pushed
+	25, // 6: ermite.Event.gap:type_name -> ermite.Gap
+	9,  // 7: ermite.Event.merge_request_opened:type_name -> ermite.MergeRequestOpened
+	10, // 8: ermite.Event.merge_request_merged:type_name -> ermite.MergeRequestMerged
+	14, // 9: ermite.Event.merge_request_closed:type_name -> ermite.MergeRequestClosed
+	15, // 10: ermite.Event.comment_added:type_name -> ermite.CommentAdded
+	26, // 11: ermite.Event.run_updated:type_name -> ermite.RunUpdated
+	27, // 12: ermite.Event.job_updated:type_name -> ermite.JobUpdated
+	16, // 13: ermite.Event.comment_edited:type_name -> ermite.CommentEdited
+	17, // 14: ermite.Event.comment_deleted:type_name -> ermite.CommentDeleted
+	18, // 15: ermite.Event.comment_resolved:type_name -> ermite.CommentResolved
+	19, // 16: ermite.Event.issue_opened:type_name -> ermite.IssueOpened
+	20, // 17: ermite.Event.issue_closed:type_name -> ermite.IssueClosed
+	22, // 18: ermite.Event.issue_reopened:type_name -> ermite.IssueReopened
+	23, // 19: ermite.Event.issue_commented:type_name -> ermite.IssueCommented
+	24, // 20: ermite.Event.issue_submitted:type_name -> ermite.IssueSubmitted
+	13, // 21: ermite.Event.merge_request_mergeability:type_name -> ermite.MergeRequestMergeability
+	28, // 22: ermite.Event.mirror_failed:type_name -> ermite.MirrorFailed
+	29, // 23: ermite.Event.mirror_recovered:type_name -> ermite.MirrorRecovered
+	11, // 24: ermite.Event.merge_request_auto_merge_enabled:type_name -> ermite.MergeRequestAutoMergeEnabled
+	12, // 25: ermite.Event.merge_request_auto_merge_cancelled:type_name -> ermite.MergeRequestAutoMergeCancelled
+	30, // 26: ermite.Event.release_published:type_name -> ermite.ReleasePublished
+	31, // 27: ermite.Event.release_updated:type_name -> ermite.ReleaseUpdated
+	32, // 28: ermite.Event.release_deleted:type_name -> ermite.ReleaseDeleted
+	33, // 29: ermite.Event.release_unpublished:type_name -> ermite.ReleaseUnpublished
+	21, // 30: ermite.Event.issue_resolved:type_name -> ermite.IssueResolved
+	34, // 31: ermite.Event.issue_edited:type_name -> ermite.IssueEdited
+	35, // 32: ermite.Event.merge_request_edited:type_name -> ermite.MergeRequestEdited
+	36, // 33: ermite.Event.dependency_updates_found:type_name -> ermite.DependencyUpdatesFound
+	5,  // 34: ermite.Event.repo_renamed:type_name -> ermite.RepoRenamed
+	38, // 35: ermite.RepoCreated.repo:type_name -> ermite.Repo
+	38, // 36: ermite.RepoUpdated.repo:type_name -> ermite.Repo
+	38, // 37: ermite.RepoRenamed.repo:type_name -> ermite.Repo
+	8,  // 38: ermite.Pushed.ref_updates:type_name -> ermite.RefUpdate
+	39, // 39: ermite.MergeRequestOpened.merge_request:type_name -> ermite.MergeRequest
+	39, // 40: ermite.MergeRequestMerged.merge_request:type_name -> ermite.MergeRequest
+	39, // 41: ermite.MergeRequestAutoMergeEnabled.merge_request:type_name -> ermite.MergeRequest
+	39, // 42: ermite.MergeRequestAutoMergeCancelled.merge_request:type_name -> ermite.MergeRequest
+	40, // 43: ermite.MergeRequestMergeability.mergeability:type_name -> ermite.Mergeability
+	39, // 44: ermite.MergeRequestClosed.merge_request:type_name -> ermite.MergeRequest
+	41, // 45: ermite.CommentAdded.comment:type_name -> ermite.Comment
+	41, // 46: ermite.CommentEdited.comment:type_name -> ermite.Comment
+	41, // 47: ermite.CommentDeleted.comment:type_name -> ermite.Comment
+	41, // 48: ermite.CommentResolved.comment:type_name -> ermite.Comment
+	42, // 49: ermite.IssueOpened.issue:type_name -> ermite.Issue
+	42, // 50: ermite.IssueClosed.issue:type_name -> ermite.Issue
+	42, // 51: ermite.IssueResolved.issue:type_name -> ermite.Issue
+	42, // 52: ermite.IssueReopened.issue:type_name -> ermite.Issue
+	43, // 53: ermite.IssueCommented.comment:type_name -> ermite.IssueComment
+	44, // 54: ermite.RunUpdated.run:type_name -> ermite.Run
+	45, // 55: ermite.JobUpdated.job:type_name -> ermite.RunJob
+	46, // 56: ermite.MirrorFailed.state:type_name -> ermite.MirrorState
+	42, // 57: ermite.IssueEdited.issue:type_name -> ermite.Issue
+	39, // 58: ermite.MergeRequestEdited.merge_request:type_name -> ermite.MergeRequest
+	0,  // 59: ermite.EventService.Watch:input_type -> ermite.WatchRequest
+	1,  // 60: ermite.EventService.Watch:output_type -> ermite.WatchResponse
+	60, // [60:61] is the sub-list for method output_type
+	59, // [59:60] is the sub-list for method input_type
+	59, // [59:59] is the sub-list for extension type_name
+	59, // [59:59] is the sub-list for extension extendee
+	0,  // [0:59] is the sub-list for field type_name
 }
 
 func init() { file_ermite_event_proto_init() }
@@ -2943,6 +3022,7 @@ func file_ermite_event_proto_init() {
 		(*Event_IssueEdited)(nil),
 		(*Event_MergeRequestEdited)(nil),
 		(*Event_DependencyUpdatesFound)(nil),
+		(*Event_RepoRenamed)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2950,7 +3030,7 @@ func file_ermite_event_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ermite_event_proto_rawDesc), len(file_ermite_event_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   36,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

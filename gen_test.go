@@ -237,6 +237,46 @@ func TestEventRoundTrip(t *testing.T) {
 	}
 }
 
+// TestRepoRenameWire pins the rename fields and checks that they survive the wire.
+func TestRepoRenameWire(t *testing.T) {
+	md := (&ermite.Event{}).ProtoReflect().Descriptor()
+	kind := md.Oneofs().ByName("kind")
+	if kind == nil || kind.Fields().ByName("repo_renamed") == nil {
+		t.Fatal("Event.repo_renamed is not a member of Event.kind")
+	}
+	tests := []struct {
+		msg    proto.Message
+		field  protoreflect.Name
+		number protoreflect.FieldNumber
+	}{
+		{&ermite.Repo{Id: "repo-id", Name: "new"}, "id", 12},
+		{&ermite.Token{ReposRestricted: true}, "repos_restricted", 9},
+		{&ermite.UpdateRepoRequest{Repo: "old", NewName: proto.String("")}, "new_name", 11},
+		{&ermite.RepoRenamed{OldName: "old"}, "old_name", 1},
+		{&ermite.RepoRenamed{Repo: &ermite.Repo{Name: "new"}}, "repo", 2},
+		{&ermite.Event{Kind: &ermite.Event_RepoRenamed{RepoRenamed: &ermite.RepoRenamed{
+			OldName: "old", Repo: &ermite.Repo{Id: "repo-id", Name: "new"},
+		}}}, "repo_renamed", 35},
+	}
+	for _, tt := range tests {
+		md := tt.msg.ProtoReflect().Descriptor()
+		if fd := md.Fields().ByName(tt.field); fd == nil || fd.Number() != tt.number {
+			t.Errorf("%s.%s: %v, want number %d", md.Name(), tt.field, fd, tt.number)
+		}
+		b, err := proto.Marshal(tt.msg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := tt.msg.ProtoReflect().New().Interface()
+		if err := proto.Unmarshal(b, out); err != nil {
+			t.Fatal(err)
+		}
+		if !proto.Equal(tt.msg, out) {
+			t.Errorf("round trip mismatch: %v != %v", out, tt.msg)
+		}
+	}
+}
+
 // TestUpdateRepoMask checks that the request carries a field mask.
 func TestUpdateRepoMask(t *testing.T) {
 	req := &ermite.UpdateRepoRequest{
