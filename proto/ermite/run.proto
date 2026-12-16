@@ -228,7 +228,7 @@ message Check {
 // Runner is a registered CI runner. It never contains the runner token nor its
 // hash.
 message Runner {
-  // Id identifies the runner in RemoveRunner. It is not a secret.
+  // Id identifies the runner in UpdateRunner and RemoveRunner. It is not a secret.
   string id = 1;
   // Name is the unique name chosen at registration.
   string name = 2;
@@ -259,6 +259,19 @@ message Runner {
   // may be minutes off. A server that predates the field leaves it false:
   // clients that need to tell can fall back to last_seen.
   bool online = 11;
+  // Priority is 0 by default. Higher priority wins among eligible online
+  // runners. Eligibility requires a free slot as far as the server can tell
+  // (a runner polls only while it has one: an open FetchJob poll, or a
+  // recently ended poll and no job assigned or running) and a match for the
+  // job's labels and required kinds and capabilities as advertised in the
+  // runner's current or most recent FetchJob poll.
+  // A lower-priority runner gets the job only if no eligible higher-priority
+  // runner polled recently, or if the priority grace (30 s by default) has
+  // elapsed since the job became ready to assign. A recent poll is open or
+  // ended within a server-defined window; job heartbeats do not count.
+  // Priority is a dispatch preference, not preemption or reservation.
+  // Requires the "ci.runners.priority" feature.
+  int32 priority = 12;
 }
 
 // RunService reads and controls CI runs, like `gh run` does on GitHub. It is for
@@ -271,8 +284,8 @@ message Runner {
 // to another repository than the one named (ids are global but are always
 // checked against the repository). Cancelling and re-running need the ci:write
 // scope on the repository (a token restricted to other repositories gets
-// permission_denied). The runner RPCs (ListRunners, RemoveRunner) are not about
-// a repository and need the runner:register scope on a token that is not
+// permission_denied). The runner RPCs (ListRunners, UpdateRunner, RemoveRunner)
+// are not about a repository and need the runner:register scope on a token that is not
 // restricted to repositories, or the root token. A caller without the needed
 // scope gets permission_denied.
 //
@@ -282,7 +295,7 @@ message Runner {
 // request (other fields must be unchanged).
 //
 // Servers that implement the runs side (every RPC but ListRunners,
-// RemoveRunner, ListAnnotations, GetStepSummaries, DispatchWorkflow and the
+// UpdateRunner, RemoveRunner, ListAnnotations, GetStepSummaries, DispatchWorkflow and the
 // workflow state RPCs) list
 // "ci.runs" in
 // GetVersionResponse.features; those that
@@ -412,6 +425,11 @@ service RunService {
   // ListRunners lists the registered runners, ordered by name. Needs the
   // runner:register scope.
   rpc ListRunners(ListRunnersRequest) returns (ListRunnersResponse);
+  // UpdateRunner changes the runner fields that are present. Needs the
+  // runner:register scope on a token with no repository limit. Fails with
+  // not_found if the id is unknown, or invalid_argument if no field is set
+  // or priority is out of range. Requires the "ci.runners.priority" feature.
+  rpc UpdateRunner(UpdateRunnerRequest) returns (UpdateRunnerResponse);
   // RemoveRunner removes a runner: its runner token stops working at once (a
   // FetchJob in progress ends with unauthenticated) and it no longer gets
   // jobs. A job it is running is not affected: it ends normally, or fails as
@@ -683,6 +701,21 @@ message ListRunnersResponse {
   // NextPageToken is passed as page_token to get the next page. Empty when
   // there is no next page.
   string next_page_token = 2;
+}
+
+// UpdateRunnerRequest names the runner and the fields to change.
+message UpdateRunnerRequest {
+  // RunnerId is the Runner.id.
+  string runner_id = 1;
+  // Priority is the new priority, from -100 to 100 inclusive. Unset means
+  // unchanged. At least one optional field must be set.
+  optional int32 priority = 2;
+}
+
+// UpdateRunnerResponse holds the runner after the update.
+message UpdateRunnerResponse {
+  // Runner is the updated runner.
+  Runner runner = 1;
 }
 
 // RemoveRunnerRequest names the runner to remove.

@@ -857,7 +857,7 @@ func (x *Check) GetCompletedAt() *timestamppb.Timestamp {
 // hash.
 type Runner struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Id identifies the runner in RemoveRunner. It is not a secret.
+	// Id identifies the runner in UpdateRunner and RemoveRunner. It is not a secret.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Name is the unique name chosen at registration.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
@@ -887,7 +887,20 @@ type Runner struct {
 	// Clients show this instead of comparing last_seen with their clock, which
 	// may be minutes off. A server that predates the field leaves it false:
 	// clients that need to tell can fall back to last_seen.
-	Online        bool `protobuf:"varint,11,opt,name=online,proto3" json:"online,omitempty"`
+	Online bool `protobuf:"varint,11,opt,name=online,proto3" json:"online,omitempty"`
+	// Priority is 0 by default. Higher priority wins among eligible online
+	// runners. Eligibility requires a free slot as far as the server can tell
+	// (a runner polls only while it has one: an open FetchJob poll, or a
+	// recently ended poll and no job assigned or running) and a match for the
+	// job's labels and required kinds and capabilities as advertised in the
+	// runner's current or most recent FetchJob poll.
+	// A lower-priority runner gets the job only if no eligible higher-priority
+	// runner polled recently, or if the priority grace (30 s by default) has
+	// elapsed since the job became ready to assign. A recent poll is open or
+	// ended within a server-defined window; job heartbeats do not count.
+	// Priority is a dispatch preference, not preemption or reservation.
+	// Requires the "ci.runners.priority" feature.
+	Priority      int32 `protobuf:"varint,12,opt,name=priority,proto3" json:"priority,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -997,6 +1010,13 @@ func (x *Runner) GetOnline() bool {
 		return x.Online
 	}
 	return false
+}
+
+func (x *Runner) GetPriority() int32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
 }
 
 // ListRunsRequest selects a page of runs.
@@ -2537,6 +2557,108 @@ func (x *ListRunnersResponse) GetNextPageToken() string {
 	return ""
 }
 
+// UpdateRunnerRequest names the runner and the fields to change.
+type UpdateRunnerRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// RunnerId is the Runner.id.
+	RunnerId string `protobuf:"bytes,1,opt,name=runner_id,json=runnerId,proto3" json:"runner_id,omitempty"`
+	// Priority is the new priority, from -100 to 100 inclusive. Unset means
+	// unchanged. At least one optional field must be set.
+	Priority      *int32 `protobuf:"varint,2,opt,name=priority,proto3,oneof" json:"priority,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateRunnerRequest) Reset() {
+	*x = UpdateRunnerRequest{}
+	mi := &file_ermite_run_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateRunnerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateRunnerRequest) ProtoMessage() {}
+
+func (x *UpdateRunnerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_run_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateRunnerRequest.ProtoReflect.Descriptor instead.
+func (*UpdateRunnerRequest) Descriptor() ([]byte, []int) {
+	return file_ermite_run_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *UpdateRunnerRequest) GetRunnerId() string {
+	if x != nil {
+		return x.RunnerId
+	}
+	return ""
+}
+
+func (x *UpdateRunnerRequest) GetPriority() int32 {
+	if x != nil && x.Priority != nil {
+		return *x.Priority
+	}
+	return 0
+}
+
+// UpdateRunnerResponse holds the runner after the update.
+type UpdateRunnerResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Runner is the updated runner.
+	Runner        *Runner `protobuf:"bytes,1,opt,name=runner,proto3" json:"runner,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateRunnerResponse) Reset() {
+	*x = UpdateRunnerResponse{}
+	mi := &file_ermite_run_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateRunnerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateRunnerResponse) ProtoMessage() {}
+
+func (x *UpdateRunnerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_run_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateRunnerResponse.ProtoReflect.Descriptor instead.
+func (*UpdateRunnerResponse) Descriptor() ([]byte, []int) {
+	return file_ermite_run_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *UpdateRunnerResponse) GetRunner() *Runner {
+	if x != nil {
+		return x.Runner
+	}
+	return nil
+}
+
 // RemoveRunnerRequest names the runner to remove.
 type RemoveRunnerRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2548,7 +2670,7 @@ type RemoveRunnerRequest struct {
 
 func (x *RemoveRunnerRequest) Reset() {
 	*x = RemoveRunnerRequest{}
-	mi := &file_ermite_run_proto_msgTypes[30]
+	mi := &file_ermite_run_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2560,7 +2682,7 @@ func (x *RemoveRunnerRequest) String() string {
 func (*RemoveRunnerRequest) ProtoMessage() {}
 
 func (x *RemoveRunnerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_run_proto_msgTypes[30]
+	mi := &file_ermite_run_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2573,7 +2695,7 @@ func (x *RemoveRunnerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveRunnerRequest.ProtoReflect.Descriptor instead.
 func (*RemoveRunnerRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_run_proto_rawDescGZIP(), []int{30}
+	return file_ermite_run_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *RemoveRunnerRequest) GetRunnerId() string {
@@ -2592,7 +2714,7 @@ type RemoveRunnerResponse struct {
 
 func (x *RemoveRunnerResponse) Reset() {
 	*x = RemoveRunnerResponse{}
-	mi := &file_ermite_run_proto_msgTypes[31]
+	mi := &file_ermite_run_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2604,7 +2726,7 @@ func (x *RemoveRunnerResponse) String() string {
 func (*RemoveRunnerResponse) ProtoMessage() {}
 
 func (x *RemoveRunnerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_run_proto_msgTypes[31]
+	mi := &file_ermite_run_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2617,7 +2739,7 @@ func (x *RemoveRunnerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveRunnerResponse.ProtoReflect.Descriptor instead.
 func (*RemoveRunnerResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_run_proto_rawDescGZIP(), []int{31}
+	return file_ermite_run_proto_rawDescGZIP(), []int{33}
 }
 
 // Workflow is a workflow file of a repository and its state.
@@ -2637,7 +2759,7 @@ type Workflow struct {
 
 func (x *Workflow) Reset() {
 	*x = Workflow{}
-	mi := &file_ermite_run_proto_msgTypes[32]
+	mi := &file_ermite_run_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2649,7 +2771,7 @@ func (x *Workflow) String() string {
 func (*Workflow) ProtoMessage() {}
 
 func (x *Workflow) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_run_proto_msgTypes[32]
+	mi := &file_ermite_run_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2662,7 +2784,7 @@ func (x *Workflow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Workflow.ProtoReflect.Descriptor instead.
 func (*Workflow) Descriptor() ([]byte, []int) {
-	return file_ermite_run_proto_rawDescGZIP(), []int{32}
+	return file_ermite_run_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *Workflow) GetPath() string {
@@ -2697,7 +2819,7 @@ type ListWorkflowsRequest struct {
 
 func (x *ListWorkflowsRequest) Reset() {
 	*x = ListWorkflowsRequest{}
-	mi := &file_ermite_run_proto_msgTypes[33]
+	mi := &file_ermite_run_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2709,7 +2831,7 @@ func (x *ListWorkflowsRequest) String() string {
 func (*ListWorkflowsRequest) ProtoMessage() {}
 
 func (x *ListWorkflowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_run_proto_msgTypes[33]
+	mi := &file_ermite_run_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2722,7 +2844,7 @@ func (x *ListWorkflowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkflowsRequest.ProtoReflect.Descriptor instead.
 func (*ListWorkflowsRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_run_proto_rawDescGZIP(), []int{33}
+	return file_ermite_run_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListWorkflowsRequest) GetRepo() string {
@@ -2742,7 +2864,7 @@ type ListWorkflowsResponse struct {
 
 func (x *ListWorkflowsResponse) Reset() {
 	*x = ListWorkflowsResponse{}
-	mi := &file_ermite_run_proto_msgTypes[34]
+	mi := &file_ermite_run_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2754,7 +2876,7 @@ func (x *ListWorkflowsResponse) String() string {
 func (*ListWorkflowsResponse) ProtoMessage() {}
 
 func (x *ListWorkflowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_run_proto_msgTypes[34]
+	mi := &file_ermite_run_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2767,7 +2889,7 @@ func (x *ListWorkflowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkflowsResponse.ProtoReflect.Descriptor instead.
 func (*ListWorkflowsResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_run_proto_rawDescGZIP(), []int{34}
+	return file_ermite_run_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListWorkflowsResponse) GetWorkflows() []*Workflow {
@@ -2791,7 +2913,7 @@ type DisableWorkflowRequest struct {
 
 func (x *DisableWorkflowRequest) Reset() {
 	*x = DisableWorkflowRequest{}
-	mi := &file_ermite_run_proto_msgTypes[35]
+	mi := &file_ermite_run_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2803,7 +2925,7 @@ func (x *DisableWorkflowRequest) String() string {
 func (*DisableWorkflowRequest) ProtoMessage() {}
 
 func (x *DisableWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_run_proto_msgTypes[35]
+	mi := &file_ermite_run_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2816,7 +2938,7 @@ func (x *DisableWorkflowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableWorkflowRequest.ProtoReflect.Descriptor instead.
 func (*DisableWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_run_proto_rawDescGZIP(), []int{35}
+	return file_ermite_run_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DisableWorkflowRequest) GetRepo() string {
@@ -2844,7 +2966,7 @@ type DisableWorkflowResponse struct {
 
 func (x *DisableWorkflowResponse) Reset() {
 	*x = DisableWorkflowResponse{}
-	mi := &file_ermite_run_proto_msgTypes[36]
+	mi := &file_ermite_run_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2856,7 +2978,7 @@ func (x *DisableWorkflowResponse) String() string {
 func (*DisableWorkflowResponse) ProtoMessage() {}
 
 func (x *DisableWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_run_proto_msgTypes[36]
+	mi := &file_ermite_run_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2869,7 +2991,7 @@ func (x *DisableWorkflowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableWorkflowResponse.ProtoReflect.Descriptor instead.
 func (*DisableWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_run_proto_rawDescGZIP(), []int{36}
+	return file_ermite_run_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *DisableWorkflowResponse) GetWorkflow() *Workflow {
@@ -2893,7 +3015,7 @@ type EnableWorkflowRequest struct {
 
 func (x *EnableWorkflowRequest) Reset() {
 	*x = EnableWorkflowRequest{}
-	mi := &file_ermite_run_proto_msgTypes[37]
+	mi := &file_ermite_run_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2905,7 +3027,7 @@ func (x *EnableWorkflowRequest) String() string {
 func (*EnableWorkflowRequest) ProtoMessage() {}
 
 func (x *EnableWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_run_proto_msgTypes[37]
+	mi := &file_ermite_run_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2918,7 +3040,7 @@ func (x *EnableWorkflowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnableWorkflowRequest.ProtoReflect.Descriptor instead.
 func (*EnableWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_run_proto_rawDescGZIP(), []int{37}
+	return file_ermite_run_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *EnableWorkflowRequest) GetRepo() string {
@@ -2946,7 +3068,7 @@ type EnableWorkflowResponse struct {
 
 func (x *EnableWorkflowResponse) Reset() {
 	*x = EnableWorkflowResponse{}
-	mi := &file_ermite_run_proto_msgTypes[38]
+	mi := &file_ermite_run_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2958,7 +3080,7 @@ func (x *EnableWorkflowResponse) String() string {
 func (*EnableWorkflowResponse) ProtoMessage() {}
 
 func (x *EnableWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_run_proto_msgTypes[38]
+	mi := &file_ermite_run_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2971,7 +3093,7 @@ func (x *EnableWorkflowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnableWorkflowResponse.ProtoReflect.Descriptor instead.
 func (*EnableWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_run_proto_rawDescGZIP(), []int{38}
+	return file_ermite_run_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *EnableWorkflowResponse) GetWorkflow() *Workflow {
@@ -3068,7 +3190,7 @@ const file_ermite_run_proto_rawDesc = "" +
 	" \x01(\tR\fworkflowName\x129\n" +
 	"\n" +
 	"started_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tstartedAt\x12=\n" +
-	"\fcompleted_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\xdf\x02\n" +
+	"\fcompleted_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"\xfb\x02\n" +
 	"\x06Runner\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
@@ -3081,7 +3203,8 @@ const file_ermite_run_proto_rawDesc = "" +
 	"\tlast_seen\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\blastSeen\x12\x12\n" +
 	"\x04busy\x18\n" +
 	" \x01(\bR\x04busy\x12\x16\n" +
-	"\x06online\x18\v \x01(\bR\x06online\"\xbf\x01\n" +
+	"\x06online\x18\v \x01(\bR\x06online\x12\x1a\n" +
+	"\bpriority\x18\f \x01(\x05R\bpriority\"\xbf\x01\n" +
 	"\x0fListRunsRequest\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
@@ -3180,7 +3303,13 @@ const file_ermite_run_proto_rawDesc = "" +
 	"page_token\x18\x02 \x01(\tR\tpageToken\"g\n" +
 	"\x13ListRunnersResponse\x12(\n" +
 	"\arunners\x18\x01 \x03(\v2\x0e.ermite.RunnerR\arunners\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"2\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"`\n" +
+	"\x13UpdateRunnerRequest\x12\x1b\n" +
+	"\trunner_id\x18\x01 \x01(\tR\brunnerId\x12\x1f\n" +
+	"\bpriority\x18\x02 \x01(\x05H\x00R\bpriority\x88\x01\x01B\v\n" +
+	"\t_priority\">\n" +
+	"\x14UpdateRunnerResponse\x12&\n" +
+	"\x06runner\x18\x01 \x01(\v2\x0e.ermite.RunnerR\x06runner\"2\n" +
 	"\x13RemoveRunnerRequest\x12\x1b\n" +
 	"\trunner_id\x18\x01 \x01(\tR\brunnerId\"\x16\n" +
 	"\x14RemoveRunnerResponse\"_\n" +
@@ -3205,7 +3334,7 @@ const file_ermite_run_proto_rawDesc = "" +
 	"\rWorkflowState\x12\x1e\n" +
 	"\x1aWORKFLOW_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16WORKFLOW_STATE_ENABLED\x10\x01\x12\x1b\n" +
-	"\x17WORKFLOW_STATE_DISABLED\x10\x022\xcf\b\n" +
+	"\x17WORKFLOW_STATE_DISABLED\x10\x022\x9a\t\n" +
 	"\n" +
 	"RunService\x12=\n" +
 	"\bListRuns\x12\x17.ermite.ListRunsRequest\x1a\x18.ermite.ListRunsResponse\x127\n" +
@@ -3223,6 +3352,7 @@ const file_ermite_run_proto_rawDesc = "" +
 	"\n" +
 	"ListChecks\x12\x19.ermite.ListChecksRequest\x1a\x1a.ermite.ListChecksResponse\x12F\n" +
 	"\vListRunners\x12\x1a.ermite.ListRunnersRequest\x1a\x1b.ermite.ListRunnersResponse\x12I\n" +
+	"\fUpdateRunner\x12\x1b.ermite.UpdateRunnerRequest\x1a\x1c.ermite.UpdateRunnerResponse\x12I\n" +
 	"\fRemoveRunner\x12\x1b.ermite.RemoveRunnerRequest\x1a\x1c.ermite.RemoveRunnerResponseBo\n" +
 	"\n" +
 	"com.ermiteB\bRunProtoP\x01Z\x1fbnema.dev/ermite-api/gen/ermite\xa2\x02\x03EXX\xaa\x02\x06Ermite\xca\x02\x06Ermite\xe2\x02\x12Ermite\\GPBMetadata\xea\x02\x06Ermiteb\x06proto3"
@@ -3240,7 +3370,7 @@ func file_ermite_run_proto_rawDescGZIP() []byte {
 }
 
 var file_ermite_run_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_ermite_run_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_ermite_run_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_ermite_run_proto_goTypes = []any{
 	(WorkflowState)(0),               // 0: ermite.WorkflowState
 	(*Run)(nil),                      // 1: ermite.Run
@@ -3273,103 +3403,108 @@ var file_ermite_run_proto_goTypes = []any{
 	(*ListChecksResponse)(nil),       // 28: ermite.ListChecksResponse
 	(*ListRunnersRequest)(nil),       // 29: ermite.ListRunnersRequest
 	(*ListRunnersResponse)(nil),      // 30: ermite.ListRunnersResponse
-	(*RemoveRunnerRequest)(nil),      // 31: ermite.RemoveRunnerRequest
-	(*RemoveRunnerResponse)(nil),     // 32: ermite.RemoveRunnerResponse
-	(*Workflow)(nil),                 // 33: ermite.Workflow
-	(*ListWorkflowsRequest)(nil),     // 34: ermite.ListWorkflowsRequest
-	(*ListWorkflowsResponse)(nil),    // 35: ermite.ListWorkflowsResponse
-	(*DisableWorkflowRequest)(nil),   // 36: ermite.DisableWorkflowRequest
-	(*DisableWorkflowResponse)(nil),  // 37: ermite.DisableWorkflowResponse
-	(*EnableWorkflowRequest)(nil),    // 38: ermite.EnableWorkflowRequest
-	(*EnableWorkflowResponse)(nil),   // 39: ermite.EnableWorkflowResponse
-	nil,                              // 40: ermite.DispatchWorkflowRequest.InputsEntry
-	(CiStatus)(0),                    // 41: ermite.CiStatus
-	(CiConclusion)(0),                // 42: ermite.CiConclusion
-	(*timestamppb.Timestamp)(nil),    // 43: google.protobuf.Timestamp
-	(RunnerIsolation)(0),             // 44: ermite.RunnerIsolation
-	(StepState)(0),                   // 45: ermite.StepState
-	(*Annotation)(nil),               // 46: ermite.Annotation
+	(*UpdateRunnerRequest)(nil),      // 31: ermite.UpdateRunnerRequest
+	(*UpdateRunnerResponse)(nil),     // 32: ermite.UpdateRunnerResponse
+	(*RemoveRunnerRequest)(nil),      // 33: ermite.RemoveRunnerRequest
+	(*RemoveRunnerResponse)(nil),     // 34: ermite.RemoveRunnerResponse
+	(*Workflow)(nil),                 // 35: ermite.Workflow
+	(*ListWorkflowsRequest)(nil),     // 36: ermite.ListWorkflowsRequest
+	(*ListWorkflowsResponse)(nil),    // 37: ermite.ListWorkflowsResponse
+	(*DisableWorkflowRequest)(nil),   // 38: ermite.DisableWorkflowRequest
+	(*DisableWorkflowResponse)(nil),  // 39: ermite.DisableWorkflowResponse
+	(*EnableWorkflowRequest)(nil),    // 40: ermite.EnableWorkflowRequest
+	(*EnableWorkflowResponse)(nil),   // 41: ermite.EnableWorkflowResponse
+	nil,                              // 42: ermite.DispatchWorkflowRequest.InputsEntry
+	(CiStatus)(0),                    // 43: ermite.CiStatus
+	(CiConclusion)(0),                // 44: ermite.CiConclusion
+	(*timestamppb.Timestamp)(nil),    // 45: google.protobuf.Timestamp
+	(RunnerIsolation)(0),             // 46: ermite.RunnerIsolation
+	(StepState)(0),                   // 47: ermite.StepState
+	(*Annotation)(nil),               // 48: ermite.Annotation
 }
 var file_ermite_run_proto_depIdxs = []int32{
-	41, // 0: ermite.Run.status:type_name -> ermite.CiStatus
-	42, // 1: ermite.Run.conclusion:type_name -> ermite.CiConclusion
-	43, // 2: ermite.Run.created_at:type_name -> google.protobuf.Timestamp
-	43, // 3: ermite.Run.started_at:type_name -> google.protobuf.Timestamp
-	43, // 4: ermite.Run.completed_at:type_name -> google.protobuf.Timestamp
-	41, // 5: ermite.RunJob.status:type_name -> ermite.CiStatus
-	42, // 6: ermite.RunJob.conclusion:type_name -> ermite.CiConclusion
-	44, // 7: ermite.RunJob.isolation:type_name -> ermite.RunnerIsolation
+	43, // 0: ermite.Run.status:type_name -> ermite.CiStatus
+	44, // 1: ermite.Run.conclusion:type_name -> ermite.CiConclusion
+	45, // 2: ermite.Run.created_at:type_name -> google.protobuf.Timestamp
+	45, // 3: ermite.Run.started_at:type_name -> google.protobuf.Timestamp
+	45, // 4: ermite.Run.completed_at:type_name -> google.protobuf.Timestamp
+	43, // 5: ermite.RunJob.status:type_name -> ermite.CiStatus
+	44, // 6: ermite.RunJob.conclusion:type_name -> ermite.CiConclusion
+	46, // 7: ermite.RunJob.isolation:type_name -> ermite.RunnerIsolation
 	3,  // 8: ermite.RunJob.steps:type_name -> ermite.Step
-	43, // 9: ermite.RunJob.created_at:type_name -> google.protobuf.Timestamp
-	43, // 10: ermite.RunJob.started_at:type_name -> google.protobuf.Timestamp
-	43, // 11: ermite.RunJob.completed_at:type_name -> google.protobuf.Timestamp
-	45, // 12: ermite.Step.state:type_name -> ermite.StepState
-	42, // 13: ermite.Step.conclusion:type_name -> ermite.CiConclusion
-	43, // 14: ermite.Step.started_at:type_name -> google.protobuf.Timestamp
-	43, // 15: ermite.Step.completed_at:type_name -> google.protobuf.Timestamp
-	42, // 16: ermite.Step.outcome:type_name -> ermite.CiConclusion
-	41, // 17: ermite.Check.status:type_name -> ermite.CiStatus
-	42, // 18: ermite.Check.conclusion:type_name -> ermite.CiConclusion
-	43, // 19: ermite.Check.started_at:type_name -> google.protobuf.Timestamp
-	43, // 20: ermite.Check.completed_at:type_name -> google.protobuf.Timestamp
-	44, // 21: ermite.Runner.isolation:type_name -> ermite.RunnerIsolation
-	43, // 22: ermite.Runner.registered_at:type_name -> google.protobuf.Timestamp
-	43, // 23: ermite.Runner.last_seen:type_name -> google.protobuf.Timestamp
-	41, // 24: ermite.ListRunsRequest.status:type_name -> ermite.CiStatus
+	45, // 9: ermite.RunJob.created_at:type_name -> google.protobuf.Timestamp
+	45, // 10: ermite.RunJob.started_at:type_name -> google.protobuf.Timestamp
+	45, // 11: ermite.RunJob.completed_at:type_name -> google.protobuf.Timestamp
+	47, // 12: ermite.Step.state:type_name -> ermite.StepState
+	44, // 13: ermite.Step.conclusion:type_name -> ermite.CiConclusion
+	45, // 14: ermite.Step.started_at:type_name -> google.protobuf.Timestamp
+	45, // 15: ermite.Step.completed_at:type_name -> google.protobuf.Timestamp
+	44, // 16: ermite.Step.outcome:type_name -> ermite.CiConclusion
+	43, // 17: ermite.Check.status:type_name -> ermite.CiStatus
+	44, // 18: ermite.Check.conclusion:type_name -> ermite.CiConclusion
+	45, // 19: ermite.Check.started_at:type_name -> google.protobuf.Timestamp
+	45, // 20: ermite.Check.completed_at:type_name -> google.protobuf.Timestamp
+	46, // 21: ermite.Runner.isolation:type_name -> ermite.RunnerIsolation
+	45, // 22: ermite.Runner.registered_at:type_name -> google.protobuf.Timestamp
+	45, // 23: ermite.Runner.last_seen:type_name -> google.protobuf.Timestamp
+	43, // 24: ermite.ListRunsRequest.status:type_name -> ermite.CiStatus
 	1,  // 25: ermite.ListRunsResponse.runs:type_name -> ermite.Run
 	1,  // 26: ermite.GetRunResponse.run:type_name -> ermite.Run
 	2,  // 27: ermite.GetRunResponse.jobs:type_name -> ermite.RunJob
 	2,  // 28: ermite.GetJobResponse.job:type_name -> ermite.RunJob
 	14, // 29: ermite.ListAnnotationsResponse.annotations:type_name -> ermite.JobAnnotation
-	46, // 30: ermite.JobAnnotation.annotation:type_name -> ermite.Annotation
+	48, // 30: ermite.JobAnnotation.annotation:type_name -> ermite.Annotation
 	17, // 31: ermite.GetStepSummariesResponse.summaries:type_name -> ermite.StepSummary
 	20, // 32: ermite.GetJobLogResponse.lines:type_name -> ermite.JobLogLine
-	43, // 33: ermite.JobLogLine.time:type_name -> google.protobuf.Timestamp
+	45, // 33: ermite.JobLogLine.time:type_name -> google.protobuf.Timestamp
 	1,  // 34: ermite.CancelRunResponse.run:type_name -> ermite.Run
 	1,  // 35: ermite.RerunRunResponse.run:type_name -> ermite.Run
-	40, // 36: ermite.DispatchWorkflowRequest.inputs:type_name -> ermite.DispatchWorkflowRequest.InputsEntry
+	42, // 36: ermite.DispatchWorkflowRequest.inputs:type_name -> ermite.DispatchWorkflowRequest.InputsEntry
 	1,  // 37: ermite.DispatchWorkflowResponse.run:type_name -> ermite.Run
 	4,  // 38: ermite.ListChecksResponse.checks:type_name -> ermite.Check
 	5,  // 39: ermite.ListRunnersResponse.runners:type_name -> ermite.Runner
-	0,  // 40: ermite.Workflow.state:type_name -> ermite.WorkflowState
-	33, // 41: ermite.ListWorkflowsResponse.workflows:type_name -> ermite.Workflow
-	33, // 42: ermite.DisableWorkflowResponse.workflow:type_name -> ermite.Workflow
-	33, // 43: ermite.EnableWorkflowResponse.workflow:type_name -> ermite.Workflow
-	6,  // 44: ermite.RunService.ListRuns:input_type -> ermite.ListRunsRequest
-	8,  // 45: ermite.RunService.GetRun:input_type -> ermite.GetRunRequest
-	10, // 46: ermite.RunService.GetJob:input_type -> ermite.GetJobRequest
-	12, // 47: ermite.RunService.ListAnnotations:input_type -> ermite.ListAnnotationsRequest
-	15, // 48: ermite.RunService.GetStepSummaries:input_type -> ermite.GetStepSummariesRequest
-	18, // 49: ermite.RunService.GetJobLog:input_type -> ermite.GetJobLogRequest
-	21, // 50: ermite.RunService.CancelRun:input_type -> ermite.CancelRunRequest
-	23, // 51: ermite.RunService.RerunRun:input_type -> ermite.RerunRunRequest
-	25, // 52: ermite.RunService.DispatchWorkflow:input_type -> ermite.DispatchWorkflowRequest
-	34, // 53: ermite.RunService.ListWorkflows:input_type -> ermite.ListWorkflowsRequest
-	36, // 54: ermite.RunService.DisableWorkflow:input_type -> ermite.DisableWorkflowRequest
-	38, // 55: ermite.RunService.EnableWorkflow:input_type -> ermite.EnableWorkflowRequest
-	27, // 56: ermite.RunService.ListChecks:input_type -> ermite.ListChecksRequest
-	29, // 57: ermite.RunService.ListRunners:input_type -> ermite.ListRunnersRequest
-	31, // 58: ermite.RunService.RemoveRunner:input_type -> ermite.RemoveRunnerRequest
-	7,  // 59: ermite.RunService.ListRuns:output_type -> ermite.ListRunsResponse
-	9,  // 60: ermite.RunService.GetRun:output_type -> ermite.GetRunResponse
-	11, // 61: ermite.RunService.GetJob:output_type -> ermite.GetJobResponse
-	13, // 62: ermite.RunService.ListAnnotations:output_type -> ermite.ListAnnotationsResponse
-	16, // 63: ermite.RunService.GetStepSummaries:output_type -> ermite.GetStepSummariesResponse
-	19, // 64: ermite.RunService.GetJobLog:output_type -> ermite.GetJobLogResponse
-	22, // 65: ermite.RunService.CancelRun:output_type -> ermite.CancelRunResponse
-	24, // 66: ermite.RunService.RerunRun:output_type -> ermite.RerunRunResponse
-	26, // 67: ermite.RunService.DispatchWorkflow:output_type -> ermite.DispatchWorkflowResponse
-	35, // 68: ermite.RunService.ListWorkflows:output_type -> ermite.ListWorkflowsResponse
-	37, // 69: ermite.RunService.DisableWorkflow:output_type -> ermite.DisableWorkflowResponse
-	39, // 70: ermite.RunService.EnableWorkflow:output_type -> ermite.EnableWorkflowResponse
-	28, // 71: ermite.RunService.ListChecks:output_type -> ermite.ListChecksResponse
-	30, // 72: ermite.RunService.ListRunners:output_type -> ermite.ListRunnersResponse
-	32, // 73: ermite.RunService.RemoveRunner:output_type -> ermite.RemoveRunnerResponse
-	59, // [59:74] is the sub-list for method output_type
-	44, // [44:59] is the sub-list for method input_type
-	44, // [44:44] is the sub-list for extension type_name
-	44, // [44:44] is the sub-list for extension extendee
-	0,  // [0:44] is the sub-list for field type_name
+	5,  // 40: ermite.UpdateRunnerResponse.runner:type_name -> ermite.Runner
+	0,  // 41: ermite.Workflow.state:type_name -> ermite.WorkflowState
+	35, // 42: ermite.ListWorkflowsResponse.workflows:type_name -> ermite.Workflow
+	35, // 43: ermite.DisableWorkflowResponse.workflow:type_name -> ermite.Workflow
+	35, // 44: ermite.EnableWorkflowResponse.workflow:type_name -> ermite.Workflow
+	6,  // 45: ermite.RunService.ListRuns:input_type -> ermite.ListRunsRequest
+	8,  // 46: ermite.RunService.GetRun:input_type -> ermite.GetRunRequest
+	10, // 47: ermite.RunService.GetJob:input_type -> ermite.GetJobRequest
+	12, // 48: ermite.RunService.ListAnnotations:input_type -> ermite.ListAnnotationsRequest
+	15, // 49: ermite.RunService.GetStepSummaries:input_type -> ermite.GetStepSummariesRequest
+	18, // 50: ermite.RunService.GetJobLog:input_type -> ermite.GetJobLogRequest
+	21, // 51: ermite.RunService.CancelRun:input_type -> ermite.CancelRunRequest
+	23, // 52: ermite.RunService.RerunRun:input_type -> ermite.RerunRunRequest
+	25, // 53: ermite.RunService.DispatchWorkflow:input_type -> ermite.DispatchWorkflowRequest
+	36, // 54: ermite.RunService.ListWorkflows:input_type -> ermite.ListWorkflowsRequest
+	38, // 55: ermite.RunService.DisableWorkflow:input_type -> ermite.DisableWorkflowRequest
+	40, // 56: ermite.RunService.EnableWorkflow:input_type -> ermite.EnableWorkflowRequest
+	27, // 57: ermite.RunService.ListChecks:input_type -> ermite.ListChecksRequest
+	29, // 58: ermite.RunService.ListRunners:input_type -> ermite.ListRunnersRequest
+	31, // 59: ermite.RunService.UpdateRunner:input_type -> ermite.UpdateRunnerRequest
+	33, // 60: ermite.RunService.RemoveRunner:input_type -> ermite.RemoveRunnerRequest
+	7,  // 61: ermite.RunService.ListRuns:output_type -> ermite.ListRunsResponse
+	9,  // 62: ermite.RunService.GetRun:output_type -> ermite.GetRunResponse
+	11, // 63: ermite.RunService.GetJob:output_type -> ermite.GetJobResponse
+	13, // 64: ermite.RunService.ListAnnotations:output_type -> ermite.ListAnnotationsResponse
+	16, // 65: ermite.RunService.GetStepSummaries:output_type -> ermite.GetStepSummariesResponse
+	19, // 66: ermite.RunService.GetJobLog:output_type -> ermite.GetJobLogResponse
+	22, // 67: ermite.RunService.CancelRun:output_type -> ermite.CancelRunResponse
+	24, // 68: ermite.RunService.RerunRun:output_type -> ermite.RerunRunResponse
+	26, // 69: ermite.RunService.DispatchWorkflow:output_type -> ermite.DispatchWorkflowResponse
+	37, // 70: ermite.RunService.ListWorkflows:output_type -> ermite.ListWorkflowsResponse
+	39, // 71: ermite.RunService.DisableWorkflow:output_type -> ermite.DisableWorkflowResponse
+	41, // 72: ermite.RunService.EnableWorkflow:output_type -> ermite.EnableWorkflowResponse
+	28, // 73: ermite.RunService.ListChecks:output_type -> ermite.ListChecksResponse
+	30, // 74: ermite.RunService.ListRunners:output_type -> ermite.ListRunnersResponse
+	32, // 75: ermite.RunService.UpdateRunner:output_type -> ermite.UpdateRunnerResponse
+	34, // 76: ermite.RunService.RemoveRunner:output_type -> ermite.RemoveRunnerResponse
+	61, // [61:77] is the sub-list for method output_type
+	45, // [45:61] is the sub-list for method input_type
+	45, // [45:45] is the sub-list for extension type_name
+	45, // [45:45] is the sub-list for extension extendee
+	0,  // [0:45] is the sub-list for field type_name
 }
 
 func init() { file_ermite_run_proto_init() }
@@ -3378,13 +3513,14 @@ func file_ermite_run_proto_init() {
 		return
 	}
 	file_ermite_runner_proto_init()
+	file_ermite_run_proto_msgTypes[30].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ermite_run_proto_rawDesc), len(file_ermite_run_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   40,
+			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

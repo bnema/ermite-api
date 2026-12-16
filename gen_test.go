@@ -98,6 +98,7 @@ func TestProcedures(t *testing.T) {
 		{ermiteconnect.RunServiceEnableWorkflowProcedure, "/ermite.RunService/EnableWorkflow"},
 		{ermiteconnect.RunServiceListChecksProcedure, "/ermite.RunService/ListChecks"},
 		{ermiteconnect.RunServiceListRunnersProcedure, "/ermite.RunService/ListRunners"},
+		{ermiteconnect.RunServiceUpdateRunnerProcedure, "/ermite.RunService/UpdateRunner"},
 		{ermiteconnect.RunServiceRemoveRunnerProcedure, "/ermite.RunService/RemoveRunner"},
 		{ermiteconnect.SecretServiceSetSecretProcedure, "/ermite.SecretService/SetSecret"},
 		{ermiteconnect.SecretServiceListSecretsProcedure, "/ermite.SecretService/ListSecrets"},
@@ -468,6 +469,42 @@ func TestRunNameField(t *testing.T) {
 	}
 	if out.GetName() != in.GetName() || out.GetWorkflowName() != "Names Workflow" {
 		t.Errorf("round trip: name %q, workflow_name %q", out.GetName(), out.GetWorkflowName())
+	}
+}
+
+// TestRunnerPriorityWire pins priority field numbers and optional presence.
+func TestRunnerPriorityWire(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		msg     proto.Message
+		number  protoreflect.FieldNumber
+		present bool
+	}{
+		{"runner", &ermite.Runner{Priority: -10}, 12, true},
+		{"absent", &ermite.UpdateRunnerRequest{RunnerId: "runner"}, 2, false},
+		{"explicit zero", &ermite.UpdateRunnerRequest{RunnerId: "runner", Priority: proto.Int32(0)}, 2, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			in := tt.msg.ProtoReflect()
+			fd := in.Descriptor().Fields().ByName("priority")
+			if fd == nil || fd.Number() != tt.number || fd.Kind() != protoreflect.Int32Kind {
+				t.Fatalf("priority = %v, want int32 field %d", fd, tt.number)
+			}
+			if _, ok := tt.msg.(*ermite.UpdateRunnerRequest); ok && !fd.HasOptionalKeyword() {
+				t.Fatal("UpdateRunnerRequest.priority is not optional")
+			}
+			b, err := proto.Marshal(tt.msg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out := in.New()
+			if err := proto.Unmarshal(b, out.Interface()); err != nil {
+				t.Fatal(err)
+			}
+			if !proto.Equal(tt.msg, out.Interface()) || out.Has(fd) != tt.present {
+				t.Errorf("round trip = %v (priority present: %t), want %v (priority present: %t)", out.Interface(), out.Has(fd), tt.msg, tt.present)
+			}
+		})
 	}
 }
 

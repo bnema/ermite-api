@@ -56,6 +56,8 @@ const (
 	RunServiceListChecksProcedure = "/ermite.RunService/ListChecks"
 	// RunServiceListRunnersProcedure is the procedure name of the RunService's ListRunners RPC.
 	RunServiceListRunnersProcedure = "/ermite.RunService/ListRunners"
+	// RunServiceUpdateRunnerProcedure is the procedure name of the RunService's UpdateRunner RPC.
+	RunServiceUpdateRunnerProcedure = "/ermite.RunService/UpdateRunner"
 	// RunServiceRemoveRunnerProcedure is the procedure name of the RunService's RemoveRunner RPC.
 	RunServiceRemoveRunnerProcedure = "/ermite.RunService/RemoveRunner"
 )
@@ -157,6 +159,13 @@ var (
 			StreamType: connect.StreamTypeUnary,
 			Schema:     ermite.File_ermite_run_proto.Services().ByName("RunService").Methods().ByName("ListRunners"),
 			Procedure:  RunServiceListRunnersProcedure,
+		}
+	})
+	runServiceUpdateRunnerSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     ermite.File_ermite_run_proto.Services().ByName("RunService").Methods().ByName("UpdateRunner"),
+			Procedure:  RunServiceUpdateRunnerProcedure,
 		}
 	})
 	runServiceRemoveRunnerSpec = sync.OnceValue(func() connect.Spec {
@@ -288,6 +297,11 @@ type RunServiceClient interface {
 	// ListRunners lists the registered runners, ordered by name. Needs the
 	// runner:register scope.
 	ListRunners(context.Context, *ermite.ListRunnersRequest) (*ermite.ListRunnersResponse, error)
+	// UpdateRunner changes the runner fields that are present. Needs the
+	// runner:register scope on a token with no repository limit. Fails with
+	// not_found if the id is unknown, or invalid_argument if no field is set
+	// or priority is out of range. Requires the "ci.runners.priority" feature.
+	UpdateRunner(context.Context, *ermite.UpdateRunnerRequest) (*ermite.UpdateRunnerResponse, error)
 	// RemoveRunner removes a runner: its runner token stops working at once (a
 	// FetchJob in progress ends with unauthenticated) and it no longer gets
 	// jobs. A job it is running is not affected: it ends normally, or fails as
@@ -442,6 +456,11 @@ type RunServiceHandler interface {
 	// ListRunners lists the registered runners, ordered by name. Needs the
 	// runner:register scope.
 	ListRunners(context.Context, *ermite.ListRunnersRequest) (*ermite.ListRunnersResponse, error)
+	// UpdateRunner changes the runner fields that are present. Needs the
+	// runner:register scope on a token with no repository limit. Fails with
+	// not_found if the id is unknown, or invalid_argument if no field is set
+	// or priority is out of range. Requires the "ci.runners.priority" feature.
+	UpdateRunner(context.Context, *ermite.UpdateRunnerRequest) (*ermite.UpdateRunnerResponse, error)
 	// RemoveRunner removes a runner: its runner token stops working at once (a
 	// FetchJob in progress ends with unauthenticated) and it no longer gets
 	// jobs. A job it is running is not affected: it ends normally, or fails as
@@ -468,6 +487,7 @@ func RegisterRunServiceHandler(server *connect.Server, svc RunServiceHandler) {
 		connect.Method{Spec: runServiceEnableWorkflowSpec(), Handler: adapter.enableWorkflow},
 		connect.Method{Spec: runServiceListChecksSpec(), Handler: adapter.listChecks},
 		connect.Method{Spec: runServiceListRunnersSpec(), Handler: adapter.listRunners},
+		connect.Method{Spec: runServiceUpdateRunnerSpec(), Handler: adapter.updateRunner},
 		connect.Method{Spec: runServiceRemoveRunnerSpec(), Handler: adapter.removeRunner},
 	)
 }
@@ -544,6 +564,10 @@ func (UnimplementedRunServiceHandler) ListChecks(context.Context, *ermite.ListCh
 
 func (UnimplementedRunServiceHandler) ListRunners(context.Context, *ermite.ListRunnersRequest) (*ermite.ListRunnersResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "ermite.RunService.ListRunners is not implemented")
+}
+
+func (UnimplementedRunServiceHandler) UpdateRunner(context.Context, *ermite.UpdateRunnerRequest) (*ermite.UpdateRunnerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "ermite.RunService.UpdateRunner is not implemented")
 }
 
 func (UnimplementedRunServiceHandler) RemoveRunner(context.Context, *ermite.RemoveRunnerRequest) (*ermite.RemoveRunnerResponse, error) {
@@ -661,6 +685,14 @@ func (c *runServiceClient) ListChecks(ctx context.Context, req *ermite.ListCheck
 func (c *runServiceClient) ListRunners(ctx context.Context, req *ermite.ListRunnersRequest) (*ermite.ListRunnersResponse, error) {
 	var res ermite.ListRunnersResponse
 	if err := c.client.CallUnary(ctx, runServiceListRunnersSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *runServiceClient) UpdateRunner(ctx context.Context, req *ermite.UpdateRunnerRequest) (*ermite.UpdateRunnerResponse, error) {
+	var res ermite.UpdateRunnerResponse
+	if err := c.client.CallUnary(ctx, runServiceUpdateRunnerSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -834,6 +866,18 @@ func (h runServiceHandler) listRunners(ctx context.Context, _ connect.Spec, stre
 		return err
 	}
 	res, err := h.svc.ListRunners(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h runServiceHandler) updateRunner(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req ermite.UpdateRunnerRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.UpdateRunner(ctx, &req)
 	if err != nil {
 		return err
 	}
