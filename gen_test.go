@@ -19,6 +19,7 @@ import (
 // TestProcedures pins the procedure paths: they are the wire contract.
 func TestProcedures(t *testing.T) {
 	tests := []struct{ got, want string }{
+		{ermiteconnect.AttachmentServiceUploadAttachmentProcedure, "/ermite.AttachmentService/UploadAttachment"},
 		{ermiteconnect.ReleaseServiceCreateReleaseProcedure, "/ermite.ReleaseService/CreateRelease"},
 		{ermiteconnect.ReleaseServiceGetReleaseProcedure, "/ermite.ReleaseService/GetRelease"},
 		{ermiteconnect.ReleaseServiceListReleasesProcedure, "/ermite.ReleaseService/ListReleases"},
@@ -724,4 +725,56 @@ func TestReleaseSymbols(t *testing.T) {
 		t.Fatal("release scope wire value changed")
 	}
 	var _ proto.Message = &ermite.Event{Kind: &ermite.Event_ReleasePublished{ReleasePublished: &ermite.ReleasePublished{}}}
+}
+
+// TestAttachmentWire pins the upload descriptors and checks both stream parts.
+func TestAttachmentWire(t *testing.T) {
+	meta := &ermite.AttachmentMetadata{Repo: "repo", Name: "image.png", Size: 3}
+	image := &ermite.Attachment{Id: "image-id", Repo: meta.Repo, Name: meta.Name, ContentType: "image/png", Size: meta.Size, Url: "https://example.test/-/attachments/image-id/image.png"}
+	for _, tt := range []struct {
+		msg    proto.Message
+		fields map[string]int
+		part   string
+	}{
+		{image, map[string]int{"id": 1, "repo": 2, "name": 3, "content_type": 4, "size": 5, "created_at": 6, "url": 7, "markdown": 8}, ""},
+		{meta, map[string]int{"repo": 1, "name": 2, "size": 3}, ""},
+		{&ermite.UploadAttachmentRequest{Part: &ermite.UploadAttachmentRequest_Metadata{Metadata: meta}}, map[string]int{"metadata": 1, "data": 2}, "metadata"},
+		{&ermite.UploadAttachmentRequest{Part: &ermite.UploadAttachmentRequest_Data{Data: []byte{1, 2, 3}}}, nil, "data"},
+		{&ermite.UploadAttachmentResponse{Attachment: image}, map[string]int{"attachment": 1}, ""},
+	} {
+		md := tt.msg.ProtoReflect().Descriptor()
+		for name, num := range tt.fields {
+			if fd := md.Fields().ByName(protoreflect.Name(name)); fd == nil || int(fd.Number()) != num {
+				t.Errorf("%s.%s: %v, want number %d", md.Name(), name, fd, num)
+			}
+		}
+		b, err := proto.Marshal(tt.msg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := tt.msg.ProtoReflect().New().Interface()
+		if err := proto.Unmarshal(b, out); err != nil {
+			t.Fatal(err)
+		}
+		if !proto.Equal(tt.msg, out) {
+			t.Errorf("round trip mismatch: %v != %v", out, tt.msg)
+		}
+		if tt.part != "" {
+			part := md.Oneofs().ByName("part")
+			if part == nil || part.Fields().Len() != 2 {
+				t.Fatal("UploadAttachmentRequest.part must contain metadata and data")
+			}
+			if field := out.ProtoReflect().WhichOneof(part); field == nil || string(field.Name()) != tt.part {
+				t.Errorf("active part = %v, want %s", field, tt.part)
+			}
+		}
+	}
+	service := ermite.File_ermite_attachment_proto.Services().ByName("AttachmentService")
+	if service == nil {
+		t.Fatal("missing AttachmentService")
+	}
+	method := service.Methods().ByName("UploadAttachment")
+	if method == nil || !method.IsStreamingClient() || method.IsStreamingServer() {
+		t.Fatal("UploadAttachment must be client-streaming only")
+	}
 }

@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: MIT
+
+syntax = "proto3";
+
+package ermite;
+
+import "google/protobuf/timestamp.proto";
+
+// Attachment is an image stored under its repository id. The server resolves
+// the repository from the attachment id, so URLs survive renames and name
+// reuse. Reading needs access to the repository at request time, under its
+// current visibility. The URL is not a bearer credential.
+//
+// A reference is the attachment id in an attachment URL in a merge request
+// description, issue body (including pending public-form issues), or a
+// comment on either, in the same repository. The server deletes the attachment
+// after 7 continuous days without a reference, counted from upload or from
+// the removal of its last reference.
+//
+// The server stores the original bytes unchanged, including metadata such as
+// EXIF, and serves them with the sniffed media type and
+// X-Content-Type-Options: nosniff.
+message Attachment {
+  // Id is a global, opaque, unguessable attachment id (at least 128 bits).
+  string id = 1;
+  // Repo is the repository name.
+  string repo = 2;
+  // Name is exactly the accepted filename (see AttachmentMetadata.name).
+  string name = 3;
+  // ContentType is the media type detected from the image bytes.
+  string content_type = 4;
+  // Size is the size in bytes.
+  int64 size = 5;
+  // CreatedAt is when the attachment was uploaded.
+  google.protobuf.Timestamp created_at = 6;
+  // Url is the absolute web URL built from the server's configured public
+  // URL: <public origin>/-/attachments/<id>/<name>. The name path segment
+  // is percent-encoded.
+  string url = 7;
+  // Markdown is a ready-to-paste image link: ![<escaped name>](<url>).
+  string markdown = 8;
+}
+
+// AttachmentService uploads images for merge requests, issues and comments.
+service AttachmentService {
+  // UploadAttachment uploads one image. Needs read access and one of the
+  // repo:write, mr:write or issue:write scopes on the repository. Token branch
+  // restrictions do not apply: attachments are not refs. Requires the
+  // "attachments" feature. Fails with unauthenticated for a missing or invalid
+  // credential, not_found for a missing or unreadable repository, or
+  // permission_denied if the repository is readable but no write scope applies.
+  //
+  // The first message must carry metadata, exactly once. Subsequent messages
+  // carry only data, at most 1 MiB per payload. Wrong ordering, an unset part,
+  // invalid name, oversized payload, declared size below 1 or a total byte
+  // count different from the declared size all give invalid_argument. The
+  // server sniffs the bytes and accepts only PNG, JPEG, GIF and WebP (not SVG);
+  // a refused type gives invalid_argument.
+  //
+  // Exceeding the per-file limit (default 10 MiB) or repository quota (default
+  // 500 MiB) gives resource_exhausted. The server reserves the declared size
+  // before reading data, atomically against concurrent uploads. A failed or
+  // cancelled stream leaves no attachment and releases the reservation.
+  rpc UploadAttachment(stream UploadAttachmentRequest) returns (UploadAttachmentResponse);
+}
+
+// UploadAttachmentRequest carries one part of an upload.
+message UploadAttachmentRequest {
+  // Part is the initial metadata or a chunk of image data.
+  oneof part {
+    // Metadata describes the attachment. Sent only in the first message.
+    AttachmentMetadata metadata = 1;
+    // Data carries up to 1 MiB of image bytes. Sent after metadata.
+    bytes data = 2;
+  }
+}
+
+// AttachmentMetadata describes the image to upload.
+message AttachmentMetadata {
+  // Repo is the repository name.
+  string repo = 1;
+  // Name is a basename of 1-100 characters, with no slash, backslash or
+  // control characters. "." and ".." are not allowed.
+  string name = 2;
+  // Size is the total number of image bytes, from 1 to the per-file limit.
+  int64 size = 3;
+}
+
+// UploadAttachmentResponse holds the uploaded image metadata.
+message UploadAttachmentResponse {
+  // Attachment is the uploaded image, including its URL and Markdown link.
+  Attachment attachment = 1;
+}

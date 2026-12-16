@@ -34,14 +34,14 @@ const (
 	// SCOPE_REPO_READ allows reading private repositories (public ones need no
 	// token). Wire name: repo:read.
 	Scope_SCOPE_REPO_READ Scope = 1
-	// SCOPE_REPO_WRITE allows pushing and creating repositories. Wire name:
-	// repo:write.
+	// SCOPE_REPO_WRITE allows pushing, creating repositories and uploading
+	// attachments. Wire name: repo:write.
 	Scope_SCOPE_REPO_WRITE Scope = 2
 	// SCOPE_REPO_ADMIN allows deleting a repository and changing its visibility,
 	// description or default branch. Wire name: repo:admin.
 	Scope_SCOPE_REPO_ADMIN Scope = 3
-	// SCOPE_MR_WRITE allows creating, commenting on and closing merge requests.
-	// Wire name: mr:write.
+	// SCOPE_MR_WRITE allows creating, commenting on and closing merge requests
+	// and uploading attachments. Wire name: mr:write.
 	Scope_SCOPE_MR_WRITE Scope = 4
 	// SCOPE_MR_MERGE allows merging merge requests whose checks allow it. Wire name:
 	// mr:merge.
@@ -64,7 +64,7 @@ const (
 	// merge request notes. Wire name: mr:review.
 	Scope_SCOPE_MR_REVIEW Scope = 10
 	// SCOPE_ISSUE_WRITE allows creating, commenting on, closing and reopening
-	// issues. Wire name: issue:write.
+	// issues and uploading attachments. Wire name: issue:write.
 	Scope_SCOPE_ISSUE_WRITE Scope = 11
 	// SCOPE_MR_FORCE_MERGE allows merging a merge request whatever its checks
 	// say (MergeMergeRequestRequest.ignore_checks). Wire name: mr:force-merge.

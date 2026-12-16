@@ -14,14 +14,14 @@ enum Scope {
   // SCOPE_REPO_READ allows reading private repositories (public ones need no
   // token). Wire name: repo:read.
   SCOPE_REPO_READ = 1;
-  // SCOPE_REPO_WRITE allows pushing and creating repositories. Wire name:
-  // repo:write.
+  // SCOPE_REPO_WRITE allows pushing, creating repositories and uploading
+  // attachments. Wire name: repo:write.
   SCOPE_REPO_WRITE = 2;
   // SCOPE_REPO_ADMIN allows deleting a repository and changing its visibility,
   // description or default branch. Wire name: repo:admin.
   SCOPE_REPO_ADMIN = 3;
-  // SCOPE_MR_WRITE allows creating, commenting on and closing merge requests.
-  // Wire name: mr:write.
+  // SCOPE_MR_WRITE allows creating, commenting on and closing merge requests
+  // and uploading attachments. Wire name: mr:write.
   SCOPE_MR_WRITE = 4;
   // SCOPE_MR_MERGE allows merging merge requests whose checks allow it. Wire name:
   // mr:merge.
@@ -44,7 +44,7 @@ enum Scope {
   // merge request notes. Wire name: mr:review.
   SCOPE_MR_REVIEW = 10;
   // SCOPE_ISSUE_WRITE allows creating, commenting on, closing and reopening
-  // issues. Wire name: issue:write.
+  // issues and uploading attachments. Wire name: issue:write.
   SCOPE_ISSUE_WRITE = 11;
   // SCOPE_MR_FORCE_MERGE allows merging a merge request whatever its checks
   // say (MergeMergeRequestRequest.ignore_checks). Wire name: mr:force-merge.

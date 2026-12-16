@@ -35,6 +35,7 @@ Status: early development.
 | `TokenService` | API tokens |
 | `MergeRequestService` | merge requests, comments, merge |
 | `IssueService` | issues, comments, owner moderation of public submissions |
+| `AttachmentService` | image uploads for merge requests, issues and comments |
 | `SessionService` | web sign-in links (owner only) |
 | `EventService` | live event stream, resumable |
 | `ServerService` | version, features, signing key, OIDC key rotation |
