@@ -44,6 +44,9 @@ const (
 	// DepsServiceSetDependencyAutoOpenProcedure is the procedure name of the DepsService's
 	// SetDependencyAutoOpen RPC.
 	DepsServiceSetDependencyAutoOpenProcedure = "/ermite.DepsService/SetDependencyAutoOpen"
+	// DepsServiceSetDependencyGenerateProcedure is the procedure name of the DepsService's
+	// SetDependencyGenerate RPC.
+	DepsServiceSetDependencyGenerateProcedure = "/ermite.DepsService/SetDependencyGenerate"
 	// DepsServiceSplitDependencyProcedure is the procedure name of the DepsService's SplitDependency
 	// RPC.
 	DepsServiceSplitDependencyProcedure = "/ermite.DepsService/SplitDependency"
@@ -92,6 +95,13 @@ var (
 			Procedure:  DepsServiceSetDependencyAutoOpenProcedure,
 		}
 	})
+	depsServiceSetDependencyGenerateSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     ermite.File_ermite_deps_proto.Services().ByName("DepsService").Methods().ByName("SetDependencyGenerate"),
+			Procedure:  DepsServiceSetDependencyGenerateProcedure,
+		}
+	})
 	depsServiceSplitDependencySpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -119,6 +129,12 @@ type DepsServiceClient interface {
 	// SetDependencyAutoOpen enables or disables automatic draft merge requests.
 	// Owner-only; requires the "deps.auto" feature.
 	SetDependencyAutoOpen(context.Context, *ermite.SetDependencyAutoOpenRequest) (*ermite.SetDependencyAutoOpenResponse, error)
+	// SetDependencyGenerate sets or clears the repository's generator.
+	// Owner-only; requires the "deps.generate" feature. Fails with
+	// invalid_argument if the generator settings are invalid or not_found if
+	// the repository does not exist. A nonempty command with no paths or an
+	// invalid glob gives invalid_argument. Read back with ListDependencyUpdates.
+	SetDependencyGenerate(context.Context, *ermite.SetDependencyGenerateRequest) (*ermite.SetDependencyGenerateResponse, error)
 	// SplitDependency separates one dependency from its major-update family or
 	// joins it back. Owner-only; requires the "deps.families" feature.
 	SplitDependency(context.Context, *ermite.SplitDependencyRequest) (*ermite.SplitDependencyResponse, error)
@@ -148,6 +164,12 @@ type DepsServiceHandler interface {
 	// SetDependencyAutoOpen enables or disables automatic draft merge requests.
 	// Owner-only; requires the "deps.auto" feature.
 	SetDependencyAutoOpen(context.Context, *ermite.SetDependencyAutoOpenRequest) (*ermite.SetDependencyAutoOpenResponse, error)
+	// SetDependencyGenerate sets or clears the repository's generator.
+	// Owner-only; requires the "deps.generate" feature. Fails with
+	// invalid_argument if the generator settings are invalid or not_found if
+	// the repository does not exist. A nonempty command with no paths or an
+	// invalid glob gives invalid_argument. Read back with ListDependencyUpdates.
+	SetDependencyGenerate(context.Context, *ermite.SetDependencyGenerateRequest) (*ermite.SetDependencyGenerateResponse, error)
 	// SplitDependency separates one dependency from its major-update family or
 	// joins it back. Owner-only; requires the "deps.families" feature.
 	SplitDependency(context.Context, *ermite.SplitDependencyRequest) (*ermite.SplitDependencyResponse, error)
@@ -163,6 +185,7 @@ func RegisterDepsServiceHandler(server *connect.Server, svc DepsServiceHandler) 
 		connect.Method{Spec: depsServiceIgnoreDependencyUpdatesSpec(), Handler: adapter.ignoreDependencyUpdates},
 		connect.Method{Spec: depsServiceSnoozeDependencyUpdatesSpec(), Handler: adapter.snoozeDependencyUpdates},
 		connect.Method{Spec: depsServiceSetDependencyAutoOpenSpec(), Handler: adapter.setDependencyAutoOpen},
+		connect.Method{Spec: depsServiceSetDependencyGenerateSpec(), Handler: adapter.setDependencyGenerate},
 		connect.Method{Spec: depsServiceSplitDependencySpec(), Handler: adapter.splitDependency},
 	)
 }
@@ -192,6 +215,10 @@ func (UnimplementedDepsServiceHandler) SnoozeDependencyUpdates(context.Context, 
 
 func (UnimplementedDepsServiceHandler) SetDependencyAutoOpen(context.Context, *ermite.SetDependencyAutoOpenRequest) (*ermite.SetDependencyAutoOpenResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "ermite.DepsService.SetDependencyAutoOpen is not implemented")
+}
+
+func (UnimplementedDepsServiceHandler) SetDependencyGenerate(context.Context, *ermite.SetDependencyGenerateRequest) (*ermite.SetDependencyGenerateResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "ermite.DepsService.SetDependencyGenerate is not implemented")
 }
 
 func (UnimplementedDepsServiceHandler) SplitDependency(context.Context, *ermite.SplitDependencyRequest) (*ermite.SplitDependencyResponse, error) {
@@ -245,6 +272,14 @@ func (c *depsServiceClient) SnoozeDependencyUpdates(ctx context.Context, req *er
 func (c *depsServiceClient) SetDependencyAutoOpen(ctx context.Context, req *ermite.SetDependencyAutoOpenRequest) (*ermite.SetDependencyAutoOpenResponse, error) {
 	var res ermite.SetDependencyAutoOpenResponse
 	if err := c.client.CallUnary(ctx, depsServiceSetDependencyAutoOpenSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *depsServiceClient) SetDependencyGenerate(ctx context.Context, req *ermite.SetDependencyGenerateRequest) (*ermite.SetDependencyGenerateResponse, error) {
+	var res ermite.SetDependencyGenerateResponse
+	if err := c.client.CallUnary(ctx, depsServiceSetDependencyGenerateSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -326,6 +361,18 @@ func (h depsServiceHandler) setDependencyAutoOpen(ctx context.Context, _ connect
 		return err
 	}
 	res, err := h.svc.SetDependencyAutoOpen(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h depsServiceHandler) setDependencyGenerate(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req ermite.SetDependencyGenerateRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetDependencyGenerate(ctx, &req)
 	if err != nil {
 		return err
 	}

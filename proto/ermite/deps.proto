@@ -87,6 +87,33 @@ message RepoDependencyUpdates {
   bool auto_open = 10;
   // SplitOut lists dependencies separated from their major-update families.
   repeated DependencyName split_out = 11;
+  // Generate is the repository's generator setting. Unset when no generator
+  // is configured. Requires the "deps.generate" feature.
+  DependencyGenerate generate = 12;
+}
+
+// DependencyGenerate describes a generator run after dependency updates.
+message DependencyGenerate {
+  // Command is run once with /bin/sh -c from the repository root after all
+  // update groups succeed. At most 1 KiB. It is shown in settings and sent to
+  // runners; it is not secret and must not contain credentials.
+  string command = 1;
+  // Paths are case-sensitive, repository-relative globs that match the full
+  // path. Use 1-32 patterns with a nonempty command, each 1-200 characters.
+  // Segments are separated by '/'. '*' matches any number of characters
+  // except '/', '?' matches one character except '/', and '**' as an entire
+  // segment matches zero or more segments. No character classes, escapes,
+  // leading '/' or '.' or '..' segments are allowed. For example, 'docs/*.md'
+  // matches Markdown files directly under docs, 'assets/icon?.png' matches
+  // single-character icon suffixes, and '**/x_templ.go' matches x_templ.go
+  // at the root or at any depth.
+  // Changes outside the globs fail the job. The generator may only create
+  // regular files or replace their content. Deletion, mode changes and
+  // non-regular files fail the job even when their paths match.
+  // The generator may not change .git/**, .github/** or any go.mod or go.sum
+  // (Go manifests follow only the dependency update rules). Symlinks,
+  // absolute paths and paths with '..' are always refused.
+  repeated string paths = 2;
 }
 
 // DependencyBatch is one independently applied or ignored set of updates.
@@ -145,6 +172,12 @@ service DepsService {
   // SetDependencyAutoOpen enables or disables automatic draft merge requests.
   // Owner-only; requires the "deps.auto" feature.
   rpc SetDependencyAutoOpen(SetDependencyAutoOpenRequest) returns (SetDependencyAutoOpenResponse);
+  // SetDependencyGenerate sets or clears the repository's generator.
+  // Owner-only; requires the "deps.generate" feature. Fails with
+  // invalid_argument if the generator settings are invalid or not_found if
+  // the repository does not exist. A nonempty command with no paths or an
+  // invalid glob gives invalid_argument. Read back with ListDependencyUpdates.
+  rpc SetDependencyGenerate(SetDependencyGenerateRequest) returns (SetDependencyGenerateResponse);
   // SplitDependency separates one dependency from its major-update family or
   // joins it back. Owner-only; requires the "deps.families" feature.
   rpc SplitDependency(SplitDependencyRequest) returns (SplitDependencyResponse);
@@ -200,6 +233,17 @@ message SetDependencyAutoOpenRequest {
 message SetDependencyAutoOpenResponse {
   RepoDependencyUpdates updates = 1;
 }
+// SetDependencyGenerateRequest names the repository and its generator setting.
+message SetDependencyGenerateRequest {
+  // Repo is the repository name.
+  string repo = 1;
+  // Generate is the new setting. Unset or an empty command clears it.
+  DependencyGenerate generate = 2;
+}
+
+// SetDependencyGenerateResponse is empty.
+message SetDependencyGenerateResponse {}
+
 message SplitDependencyRequest {
   string repo = 1;
   // Ecosystem is "gomod", "github-actions", or "npm".

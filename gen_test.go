@@ -19,6 +19,7 @@ import (
 // TestProcedures pins the procedure paths: they are the wire contract.
 func TestProcedures(t *testing.T) {
 	tests := []struct{ got, want string }{
+		{ermiteconnect.DepsServiceSetDependencyGenerateProcedure, "/ermite.DepsService/SetDependencyGenerate"},
 		{ermiteconnect.AttachmentServiceUploadAttachmentProcedure, "/ermite.AttachmentService/UploadAttachment"},
 		{ermiteconnect.ReleaseServiceCreateReleaseProcedure, "/ermite.ReleaseService/CreateRelease"},
 		{ermiteconnect.ReleaseServiceGetReleaseProcedure, "/ermite.ReleaseService/GetRelease"},

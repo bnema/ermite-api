@@ -669,8 +669,13 @@ type FetchJobRequest struct {
 	// an older runner, leaves the stored version unchanged.
 	Version string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
 	// Kinds are accepted job kinds: "workflow" and "deps", with capabilities
-	// "deps.npm" and "deps.gomod-path-majors" for those updates. Empty means
-	// ["workflow"], so older runners never receive deps jobs.
+	// "deps.npm" and "deps.gomod-path-majors" for those updates. A job with
+	// DepsJob.generate is assigned only to a poll advertising "deps",
+	// "deps.generate" and every other capability the update needs. Eligibility
+	// is checked before priority. Without an eligible poll, the job waits in
+	// the queue under the normal queue timeout; the server never strips the
+	// generator to reach an older runner. Empty means ["workflow"], so older
+	// runners never receive deps jobs.
 	Kinds         []string `protobuf:"bytes,4,rep,name=kinds,proto3" json:"kinds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2801,7 +2806,16 @@ type DepsJob struct {
 	// GoVersion is the highest root go.mod go/toolchain version, without "go".
 	GoVersion string `protobuf:"bytes,2,opt,name=go_version,json=goVersion,proto3" json:"go_version,omitempty"`
 	// NodeVersion is the Node.js major version for npm ecosystem jobs.
-	NodeVersion   string `protobuf:"bytes,3,opt,name=node_version,json=nodeVersion,proto3" json:"node_version,omitempty"`
+	NodeVersion string `protobuf:"bytes,3,opt,name=node_version,json=nodeVersion,proto3" json:"node_version,omitempty"`
+	// Generate is the generator setting snapshotted at dispatch. Unset when
+	// none is configured. The runner runs it once with /bin/sh -c from the
+	// repository root after all update groups succeed. It runs in a separate
+	// container with no network, only this repository job's module cache
+	// mounted read-only, and no credentials or authenticated Git config.
+	// Nonzero exit, timeout (within the job timeout), or inability to provide
+	// this isolation fails the job. The runner reports allowed generated files
+	// with the update files. Requires the "deps.generate" capability.
+	Generate      *DependencyGenerate `protobuf:"bytes,4,opt,name=generate,proto3" json:"generate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2855,6 +2869,13 @@ func (x *DepsJob) GetNodeVersion() string {
 		return x.NodeVersion
 	}
 	return ""
+}
+
+func (x *DepsJob) GetGenerate() *DependencyGenerate {
+	if x != nil {
+		return x.Generate
+	}
+	return nil
 }
 
 // DepsJobUpdate identifies one exact gomod or npm version to apply.
@@ -2974,7 +2995,13 @@ func (x *DepsJobUpdate) GetRoot() string {
 
 // DepsReport returns changed files or an application error. At most 64 files,
 // at most 2 MiB (2,097,152 bytes) per file, at most 8 MiB (8,388,608 bytes)
-// of content in total. The server rejects reports exceeding these limits.
+// of content in total, including generated files. The server rejects reports
+// exceeding these limits. The server validates every reported path against
+// the update rules and the generator configuration dispatched with this job,
+// not the current repository setting. .git/**, .github/**, symlinks, absolute
+// paths and paths with '..' are always refused. Any go.mod or go.sum is
+// allowed only by the update rules, never by a generator glob. An out-of-policy
+// file rejects the entire report and fails the job; no file is silently dropped.
 type DepsReport struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Files []*DepsFile            `protobuf:"bytes,1,rep,name=files,proto3" json:"files,omitempty"`
@@ -3029,7 +3056,8 @@ func (x *DepsReport) GetError() string {
 }
 
 // DepsFile is a changed file allowed by the requested gomod or npm updates:
-// Go manifests and import-path-major source files, or npm manifests and lockfiles.
+// Go manifests and import-path-major source files, npm manifests and lockfiles,
+// or a generated file allowed by DepsJob.generate.
 type DepsFile struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Path is repository-relative, with no absolute path or traversal components.
@@ -3088,7 +3116,7 @@ var File_ermite_runner_proto protoreflect.FileDescriptor
 
 const file_ermite_runner_proto_rawDesc = "" +
 	"\n" +
-	"\x13ermite/runner.proto\x12\x06ermite\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd2\x01\n" +
+	"\x13ermite/runner.proto\x12\x06ermite\x1a\x11ermite/deps.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd2\x01\n" +
 	"\x15RegisterRunnerRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06labels\x18\x02 \x03(\tR\x06labels\x12\x18\n" +
@@ -3258,12 +3286,13 @@ const file_ermite_runner_proto_rawDesc = "" +
 	"\vstep_number\x18\x02 \x01(\x05R\n" +
 	"stepNumber\x12\x1a\n" +
 	"\bmarkdown\x18\x03 \x01(\tR\bmarkdown\"\x17\n" +
-	"\x15UploadSummaryResponse\"|\n" +
+	"\x15UploadSummaryResponse\"\xb4\x01\n" +
 	"\aDepsJob\x12/\n" +
 	"\aupdates\x18\x01 \x03(\v2\x15.ermite.DepsJobUpdateR\aupdates\x12\x1d\n" +
 	"\n" +
 	"go_version\x18\x02 \x01(\tR\tgoVersion\x12!\n" +
-	"\fnode_version\x18\x03 \x01(\tR\vnodeVersion\"\x81\x02\n" +
+	"\fnode_version\x18\x03 \x01(\tR\vnodeVersion\x126\n" +
+	"\bgenerate\x18\x04 \x01(\v2\x1a.ermite.DependencyGenerateR\bgenerate\"\x81\x02\n" +
 	"\rDepsJobUpdate\x12\x1c\n" +
 	"\tecosystem\x18\x01 \x01(\tR\tecosystem\x12\x1c\n" +
 	"\tdirectory\x18\x02 \x01(\tR\tdirectory\x12\x12\n" +
@@ -3395,6 +3424,7 @@ var file_ermite_runner_proto_goTypes = []any{
 	nil,                            // 43: ermite.CompleteJobRequest.OutputsEntry
 	(*durationpb.Duration)(nil),    // 44: google.protobuf.Duration
 	(*timestamppb.Timestamp)(nil),  // 45: google.protobuf.Timestamp
+	(*DependencyGenerate)(nil),     // 46: ermite.DependencyGenerate
 }
 var file_ermite_runner_proto_depIdxs = []int32{
 	3,  // 0: ermite.RegisterRunnerRequest.isolation:type_name -> ermite.RunnerIsolation
@@ -3432,30 +3462,31 @@ var file_ermite_runner_proto_depIdxs = []int32{
 	33, // 32: ermite.ResolveActionsResponse.actions:type_name -> ermite.ResolvedAction
 	6,  // 33: ermite.ResolvedAction.source:type_name -> ermite.ActionSource
 	37, // 34: ermite.DepsJob.updates:type_name -> ermite.DepsJobUpdate
-	39, // 35: ermite.DepsReport.files:type_name -> ermite.DepsFile
-	7,  // 36: ermite.RunnerService.RegisterRunner:input_type -> ermite.RegisterRunnerRequest
-	9,  // 37: ermite.RunnerService.FetchJob:input_type -> ermite.FetchJobRequest
-	14, // 38: ermite.RunnerService.UpdateJob:input_type -> ermite.UpdateJobRequest
-	20, // 39: ermite.RunnerService.AppendLog:input_type -> ermite.AppendLogRequest
-	23, // 40: ermite.RunnerService.Heartbeat:input_type -> ermite.HeartbeatRequest
-	25, // 41: ermite.RunnerService.WatchJob:input_type -> ermite.WatchJobRequest
-	17, // 42: ermite.RunnerService.CompleteJob:input_type -> ermite.CompleteJobRequest
-	31, // 43: ermite.RunnerService.ResolveActions:input_type -> ermite.ResolveActionsRequest
-	34, // 44: ermite.RunnerService.UploadSummary:input_type -> ermite.UploadSummaryRequest
-	8,  // 45: ermite.RunnerService.RegisterRunner:output_type -> ermite.RegisterRunnerResponse
-	10, // 46: ermite.RunnerService.FetchJob:output_type -> ermite.FetchJobResponse
-	16, // 47: ermite.RunnerService.UpdateJob:output_type -> ermite.UpdateJobResponse
-	22, // 48: ermite.RunnerService.AppendLog:output_type -> ermite.AppendLogResponse
-	24, // 49: ermite.RunnerService.Heartbeat:output_type -> ermite.HeartbeatResponse
-	26, // 50: ermite.RunnerService.WatchJob:output_type -> ermite.WatchJobResponse
-	18, // 51: ermite.RunnerService.CompleteJob:output_type -> ermite.CompleteJobResponse
-	32, // 52: ermite.RunnerService.ResolveActions:output_type -> ermite.ResolveActionsResponse
-	35, // 53: ermite.RunnerService.UploadSummary:output_type -> ermite.UploadSummaryResponse
-	45, // [45:54] is the sub-list for method output_type
-	36, // [36:45] is the sub-list for method input_type
-	36, // [36:36] is the sub-list for extension type_name
-	36, // [36:36] is the sub-list for extension extendee
-	0,  // [0:36] is the sub-list for field type_name
+	46, // 35: ermite.DepsJob.generate:type_name -> ermite.DependencyGenerate
+	39, // 36: ermite.DepsReport.files:type_name -> ermite.DepsFile
+	7,  // 37: ermite.RunnerService.RegisterRunner:input_type -> ermite.RegisterRunnerRequest
+	9,  // 38: ermite.RunnerService.FetchJob:input_type -> ermite.FetchJobRequest
+	14, // 39: ermite.RunnerService.UpdateJob:input_type -> ermite.UpdateJobRequest
+	20, // 40: ermite.RunnerService.AppendLog:input_type -> ermite.AppendLogRequest
+	23, // 41: ermite.RunnerService.Heartbeat:input_type -> ermite.HeartbeatRequest
+	25, // 42: ermite.RunnerService.WatchJob:input_type -> ermite.WatchJobRequest
+	17, // 43: ermite.RunnerService.CompleteJob:input_type -> ermite.CompleteJobRequest
+	31, // 44: ermite.RunnerService.ResolveActions:input_type -> ermite.ResolveActionsRequest
+	34, // 45: ermite.RunnerService.UploadSummary:input_type -> ermite.UploadSummaryRequest
+	8,  // 46: ermite.RunnerService.RegisterRunner:output_type -> ermite.RegisterRunnerResponse
+	10, // 47: ermite.RunnerService.FetchJob:output_type -> ermite.FetchJobResponse
+	16, // 48: ermite.RunnerService.UpdateJob:output_type -> ermite.UpdateJobResponse
+	22, // 49: ermite.RunnerService.AppendLog:output_type -> ermite.AppendLogResponse
+	24, // 50: ermite.RunnerService.Heartbeat:output_type -> ermite.HeartbeatResponse
+	26, // 51: ermite.RunnerService.WatchJob:output_type -> ermite.WatchJobResponse
+	18, // 52: ermite.RunnerService.CompleteJob:output_type -> ermite.CompleteJobResponse
+	32, // 53: ermite.RunnerService.ResolveActions:output_type -> ermite.ResolveActionsResponse
+	35, // 54: ermite.RunnerService.UploadSummary:output_type -> ermite.UploadSummaryResponse
+	46, // [46:55] is the sub-list for method output_type
+	37, // [37:46] is the sub-list for method input_type
+	37, // [37:37] is the sub-list for extension type_name
+	37, // [37:37] is the sub-list for extension extendee
+	0,  // [0:37] is the sub-list for field type_name
 }
 
 func init() { file_ermite_runner_proto_init() }
@@ -3463,6 +3494,7 @@ func file_ermite_runner_proto_init() {
 	if File_ermite_runner_proto != nil {
 		return
 	}
+	file_ermite_deps_proto_init()
 	file_ermite_runner_proto_msgTypes[19].OneofWrappers = []any{
 		(*WatchJobResponse_Keepalive)(nil),
 		(*WatchJobResponse_Cancel)(nil),

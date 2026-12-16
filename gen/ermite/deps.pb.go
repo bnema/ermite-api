@@ -408,7 +408,10 @@ type RepoDependencyUpdates struct {
 	// AutoOpen enables automatic draft merge requests for patch/minor batches.
 	AutoOpen bool `protobuf:"varint,10,opt,name=auto_open,json=autoOpen,proto3" json:"auto_open,omitempty"`
 	// SplitOut lists dependencies separated from their major-update families.
-	SplitOut      []*DependencyName `protobuf:"bytes,11,rep,name=split_out,json=splitOut,proto3" json:"split_out,omitempty"`
+	SplitOut []*DependencyName `protobuf:"bytes,11,rep,name=split_out,json=splitOut,proto3" json:"split_out,omitempty"`
+	// Generate is the repository's generator setting. Unset when no generator
+	// is configured. Requires the "deps.generate" feature.
+	Generate      *DependencyGenerate `protobuf:"bytes,12,opt,name=generate,proto3" json:"generate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -525,6 +528,84 @@ func (x *RepoDependencyUpdates) GetSplitOut() []*DependencyName {
 	return nil
 }
 
+func (x *RepoDependencyUpdates) GetGenerate() *DependencyGenerate {
+	if x != nil {
+		return x.Generate
+	}
+	return nil
+}
+
+// DependencyGenerate describes a generator run after dependency updates.
+type DependencyGenerate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Command is run once with /bin/sh -c from the repository root after all
+	// update groups succeed. At most 1 KiB. It is shown in settings and sent to
+	// runners; it is not secret and must not contain credentials.
+	Command string `protobuf:"bytes,1,opt,name=command,proto3" json:"command,omitempty"`
+	// Paths are case-sensitive, repository-relative globs that match the full
+	// path. Use 1-32 patterns with a nonempty command, each 1-200 characters.
+	// Segments are separated by '/'. '*' matches any number of characters
+	// except '/', '?' matches one character except '/', and '**' as an entire
+	// segment matches zero or more segments. No character classes, escapes,
+	// leading '/' or '.' or '..' segments are allowed. For example, 'docs/*.md'
+	// matches Markdown files directly under docs, 'assets/icon?.png' matches
+	// single-character icon suffixes, and '**/x_templ.go' matches x_templ.go
+	// at the root or at any depth.
+	// Changes outside the globs fail the job. The generator may only create
+	// regular files or replace their content. Deletion, mode changes and
+	// non-regular files fail the job even when their paths match.
+	// The generator may not change .git/**, .github/** or any go.mod or go.sum
+	// (Go manifests follow only the dependency update rules). Symlinks,
+	// absolute paths and paths with '..' are always refused.
+	Paths         []string `protobuf:"bytes,2,rep,name=paths,proto3" json:"paths,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DependencyGenerate) Reset() {
+	*x = DependencyGenerate{}
+	mi := &file_ermite_deps_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DependencyGenerate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DependencyGenerate) ProtoMessage() {}
+
+func (x *DependencyGenerate) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_deps_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DependencyGenerate.ProtoReflect.Descriptor instead.
+func (*DependencyGenerate) Descriptor() ([]byte, []int) {
+	return file_ermite_deps_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *DependencyGenerate) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *DependencyGenerate) GetPaths() []string {
+	if x != nil {
+		return x.Paths
+	}
+	return nil
+}
+
 // DependencyBatch is one independently applied or ignored set of updates.
 type DependencyBatch struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -556,7 +637,7 @@ type DependencyBatch struct {
 
 func (x *DependencyBatch) Reset() {
 	*x = DependencyBatch{}
-	mi := &file_ermite_deps_proto_msgTypes[4]
+	mi := &file_ermite_deps_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -568,7 +649,7 @@ func (x *DependencyBatch) String() string {
 func (*DependencyBatch) ProtoMessage() {}
 
 func (x *DependencyBatch) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[4]
+	mi := &file_ermite_deps_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -581,7 +662,7 @@ func (x *DependencyBatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DependencyBatch.ProtoReflect.Descriptor instead.
 func (*DependencyBatch) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{4}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DependencyBatch) GetKey() string {
@@ -683,7 +764,7 @@ type DependencyQueue struct {
 
 func (x *DependencyQueue) Reset() {
 	*x = DependencyQueue{}
-	mi := &file_ermite_deps_proto_msgTypes[5]
+	mi := &file_ermite_deps_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -695,7 +776,7 @@ func (x *DependencyQueue) String() string {
 func (*DependencyQueue) ProtoMessage() {}
 
 func (x *DependencyQueue) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[5]
+	mi := &file_ermite_deps_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -708,7 +789,7 @@ func (x *DependencyQueue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DependencyQueue.ProtoReflect.Descriptor instead.
 func (*DependencyQueue) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{5}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DependencyQueue) GetRunning() int32 {
@@ -742,7 +823,7 @@ type ListDependencyUpdatesRequest struct {
 
 func (x *ListDependencyUpdatesRequest) Reset() {
 	*x = ListDependencyUpdatesRequest{}
-	mi := &file_ermite_deps_proto_msgTypes[6]
+	mi := &file_ermite_deps_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -754,7 +835,7 @@ func (x *ListDependencyUpdatesRequest) String() string {
 func (*ListDependencyUpdatesRequest) ProtoMessage() {}
 
 func (x *ListDependencyUpdatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[6]
+	mi := &file_ermite_deps_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -767,7 +848,7 @@ func (x *ListDependencyUpdatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDependencyUpdatesRequest.ProtoReflect.Descriptor instead.
 func (*ListDependencyUpdatesRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{6}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListDependencyUpdatesRequest) GetRepo() string {
@@ -788,7 +869,7 @@ type ListDependencyUpdatesResponse struct {
 
 func (x *ListDependencyUpdatesResponse) Reset() {
 	*x = ListDependencyUpdatesResponse{}
-	mi := &file_ermite_deps_proto_msgTypes[7]
+	mi := &file_ermite_deps_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -800,7 +881,7 @@ func (x *ListDependencyUpdatesResponse) String() string {
 func (*ListDependencyUpdatesResponse) ProtoMessage() {}
 
 func (x *ListDependencyUpdatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[7]
+	mi := &file_ermite_deps_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -813,7 +894,7 @@ func (x *ListDependencyUpdatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDependencyUpdatesResponse.ProtoReflect.Descriptor instead.
 func (*ListDependencyUpdatesResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{7}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListDependencyUpdatesResponse) GetRepos() []*RepoDependencyUpdates {
@@ -839,7 +920,7 @@ type CheckDependenciesRequest struct {
 
 func (x *CheckDependenciesRequest) Reset() {
 	*x = CheckDependenciesRequest{}
-	mi := &file_ermite_deps_proto_msgTypes[8]
+	mi := &file_ermite_deps_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -851,7 +932,7 @@ func (x *CheckDependenciesRequest) String() string {
 func (*CheckDependenciesRequest) ProtoMessage() {}
 
 func (x *CheckDependenciesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[8]
+	mi := &file_ermite_deps_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -864,7 +945,7 @@ func (x *CheckDependenciesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckDependenciesRequest.ProtoReflect.Descriptor instead.
 func (*CheckDependenciesRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{8}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CheckDependenciesRequest) GetRepo() string {
@@ -883,7 +964,7 @@ type CheckDependenciesResponse struct {
 
 func (x *CheckDependenciesResponse) Reset() {
 	*x = CheckDependenciesResponse{}
-	mi := &file_ermite_deps_proto_msgTypes[9]
+	mi := &file_ermite_deps_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -895,7 +976,7 @@ func (x *CheckDependenciesResponse) String() string {
 func (*CheckDependenciesResponse) ProtoMessage() {}
 
 func (x *CheckDependenciesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[9]
+	mi := &file_ermite_deps_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -908,7 +989,7 @@ func (x *CheckDependenciesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckDependenciesResponse.ProtoReflect.Descriptor instead.
 func (*CheckDependenciesResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{9}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CheckDependenciesResponse) GetUpdates() *RepoDependencyUpdates {
@@ -931,7 +1012,7 @@ type OpenDependencyUpdatesRequest struct {
 
 func (x *OpenDependencyUpdatesRequest) Reset() {
 	*x = OpenDependencyUpdatesRequest{}
-	mi := &file_ermite_deps_proto_msgTypes[10]
+	mi := &file_ermite_deps_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -943,7 +1024,7 @@ func (x *OpenDependencyUpdatesRequest) String() string {
 func (*OpenDependencyUpdatesRequest) ProtoMessage() {}
 
 func (x *OpenDependencyUpdatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[10]
+	mi := &file_ermite_deps_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -956,7 +1037,7 @@ func (x *OpenDependencyUpdatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenDependencyUpdatesRequest.ProtoReflect.Descriptor instead.
 func (*OpenDependencyUpdatesRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{10}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *OpenDependencyUpdatesRequest) GetRepo() string {
@@ -989,7 +1070,7 @@ type OpenDependencyUpdatesResponse struct {
 
 func (x *OpenDependencyUpdatesResponse) Reset() {
 	*x = OpenDependencyUpdatesResponse{}
-	mi := &file_ermite_deps_proto_msgTypes[11]
+	mi := &file_ermite_deps_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1001,7 +1082,7 @@ func (x *OpenDependencyUpdatesResponse) String() string {
 func (*OpenDependencyUpdatesResponse) ProtoMessage() {}
 
 func (x *OpenDependencyUpdatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[11]
+	mi := &file_ermite_deps_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1014,7 +1095,7 @@ func (x *OpenDependencyUpdatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenDependencyUpdatesResponse.ProtoReflect.Descriptor instead.
 func (*OpenDependencyUpdatesResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{11}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *OpenDependencyUpdatesResponse) GetUpdates() *RepoDependencyUpdates {
@@ -1037,7 +1118,7 @@ type IgnoreDependencyUpdatesRequest struct {
 
 func (x *IgnoreDependencyUpdatesRequest) Reset() {
 	*x = IgnoreDependencyUpdatesRequest{}
-	mi := &file_ermite_deps_proto_msgTypes[12]
+	mi := &file_ermite_deps_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1049,7 +1130,7 @@ func (x *IgnoreDependencyUpdatesRequest) String() string {
 func (*IgnoreDependencyUpdatesRequest) ProtoMessage() {}
 
 func (x *IgnoreDependencyUpdatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[12]
+	mi := &file_ermite_deps_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1062,7 +1143,7 @@ func (x *IgnoreDependencyUpdatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IgnoreDependencyUpdatesRequest.ProtoReflect.Descriptor instead.
 func (*IgnoreDependencyUpdatesRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{12}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *IgnoreDependencyUpdatesRequest) GetRepo() string {
@@ -1095,7 +1176,7 @@ type IgnoreDependencyUpdatesResponse struct {
 
 func (x *IgnoreDependencyUpdatesResponse) Reset() {
 	*x = IgnoreDependencyUpdatesResponse{}
-	mi := &file_ermite_deps_proto_msgTypes[13]
+	mi := &file_ermite_deps_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1107,7 +1188,7 @@ func (x *IgnoreDependencyUpdatesResponse) String() string {
 func (*IgnoreDependencyUpdatesResponse) ProtoMessage() {}
 
 func (x *IgnoreDependencyUpdatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[13]
+	mi := &file_ermite_deps_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1120,7 +1201,7 @@ func (x *IgnoreDependencyUpdatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IgnoreDependencyUpdatesResponse.ProtoReflect.Descriptor instead.
 func (*IgnoreDependencyUpdatesResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{13}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *IgnoreDependencyUpdatesResponse) GetUpdates() *RepoDependencyUpdates {
@@ -1139,7 +1220,7 @@ type SnoozeDependencyUpdatesRequest struct {
 
 func (x *SnoozeDependencyUpdatesRequest) Reset() {
 	*x = SnoozeDependencyUpdatesRequest{}
-	mi := &file_ermite_deps_proto_msgTypes[14]
+	mi := &file_ermite_deps_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1151,7 +1232,7 @@ func (x *SnoozeDependencyUpdatesRequest) String() string {
 func (*SnoozeDependencyUpdatesRequest) ProtoMessage() {}
 
 func (x *SnoozeDependencyUpdatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[14]
+	mi := &file_ermite_deps_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1164,7 +1245,7 @@ func (x *SnoozeDependencyUpdatesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnoozeDependencyUpdatesRequest.ProtoReflect.Descriptor instead.
 func (*SnoozeDependencyUpdatesRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{14}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SnoozeDependencyUpdatesRequest) GetRepo() string {
@@ -1183,7 +1264,7 @@ type SnoozeDependencyUpdatesResponse struct {
 
 func (x *SnoozeDependencyUpdatesResponse) Reset() {
 	*x = SnoozeDependencyUpdatesResponse{}
-	mi := &file_ermite_deps_proto_msgTypes[15]
+	mi := &file_ermite_deps_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1195,7 +1276,7 @@ func (x *SnoozeDependencyUpdatesResponse) String() string {
 func (*SnoozeDependencyUpdatesResponse) ProtoMessage() {}
 
 func (x *SnoozeDependencyUpdatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[15]
+	mi := &file_ermite_deps_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1208,7 +1289,7 @@ func (x *SnoozeDependencyUpdatesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SnoozeDependencyUpdatesResponse.ProtoReflect.Descriptor instead.
 func (*SnoozeDependencyUpdatesResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{15}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SnoozeDependencyUpdatesResponse) GetUpdates() *RepoDependencyUpdates {
@@ -1229,7 +1310,7 @@ type SetDependencyAutoOpenRequest struct {
 
 func (x *SetDependencyAutoOpenRequest) Reset() {
 	*x = SetDependencyAutoOpenRequest{}
-	mi := &file_ermite_deps_proto_msgTypes[16]
+	mi := &file_ermite_deps_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1241,7 +1322,7 @@ func (x *SetDependencyAutoOpenRequest) String() string {
 func (*SetDependencyAutoOpenRequest) ProtoMessage() {}
 
 func (x *SetDependencyAutoOpenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[16]
+	mi := &file_ermite_deps_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1254,7 +1335,7 @@ func (x *SetDependencyAutoOpenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDependencyAutoOpenRequest.ProtoReflect.Descriptor instead.
 func (*SetDependencyAutoOpenRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{16}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SetDependencyAutoOpenRequest) GetRepo() string {
@@ -1280,7 +1361,7 @@ type SetDependencyAutoOpenResponse struct {
 
 func (x *SetDependencyAutoOpenResponse) Reset() {
 	*x = SetDependencyAutoOpenResponse{}
-	mi := &file_ermite_deps_proto_msgTypes[17]
+	mi := &file_ermite_deps_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1292,7 +1373,7 @@ func (x *SetDependencyAutoOpenResponse) String() string {
 func (*SetDependencyAutoOpenResponse) ProtoMessage() {}
 
 func (x *SetDependencyAutoOpenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[17]
+	mi := &file_ermite_deps_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1305,7 +1386,7 @@ func (x *SetDependencyAutoOpenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetDependencyAutoOpenResponse.ProtoReflect.Descriptor instead.
 func (*SetDependencyAutoOpenResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{17}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SetDependencyAutoOpenResponse) GetUpdates() *RepoDependencyUpdates {
@@ -1313,6 +1394,98 @@ func (x *SetDependencyAutoOpenResponse) GetUpdates() *RepoDependencyUpdates {
 		return x.Updates
 	}
 	return nil
+}
+
+// SetDependencyGenerateRequest names the repository and its generator setting.
+type SetDependencyGenerateRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Repo is the repository name.
+	Repo string `protobuf:"bytes,1,opt,name=repo,proto3" json:"repo,omitempty"`
+	// Generate is the new setting. Unset or an empty command clears it.
+	Generate      *DependencyGenerate `protobuf:"bytes,2,opt,name=generate,proto3" json:"generate,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetDependencyGenerateRequest) Reset() {
+	*x = SetDependencyGenerateRequest{}
+	mi := &file_ermite_deps_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetDependencyGenerateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetDependencyGenerateRequest) ProtoMessage() {}
+
+func (x *SetDependencyGenerateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_deps_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetDependencyGenerateRequest.ProtoReflect.Descriptor instead.
+func (*SetDependencyGenerateRequest) Descriptor() ([]byte, []int) {
+	return file_ermite_deps_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *SetDependencyGenerateRequest) GetRepo() string {
+	if x != nil {
+		return x.Repo
+	}
+	return ""
+}
+
+func (x *SetDependencyGenerateRequest) GetGenerate() *DependencyGenerate {
+	if x != nil {
+		return x.Generate
+	}
+	return nil
+}
+
+// SetDependencyGenerateResponse is empty.
+type SetDependencyGenerateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetDependencyGenerateResponse) Reset() {
+	*x = SetDependencyGenerateResponse{}
+	mi := &file_ermite_deps_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetDependencyGenerateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetDependencyGenerateResponse) ProtoMessage() {}
+
+func (x *SetDependencyGenerateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_ermite_deps_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetDependencyGenerateResponse.ProtoReflect.Descriptor instead.
+func (*SetDependencyGenerateResponse) Descriptor() ([]byte, []int) {
+	return file_ermite_deps_proto_rawDescGZIP(), []int{20}
 }
 
 type SplitDependencyRequest struct {
@@ -1330,7 +1503,7 @@ type SplitDependencyRequest struct {
 
 func (x *SplitDependencyRequest) Reset() {
 	*x = SplitDependencyRequest{}
-	mi := &file_ermite_deps_proto_msgTypes[18]
+	mi := &file_ermite_deps_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1342,7 +1515,7 @@ func (x *SplitDependencyRequest) String() string {
 func (*SplitDependencyRequest) ProtoMessage() {}
 
 func (x *SplitDependencyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[18]
+	mi := &file_ermite_deps_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1355,7 +1528,7 @@ func (x *SplitDependencyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SplitDependencyRequest.ProtoReflect.Descriptor instead.
 func (*SplitDependencyRequest) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{18}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SplitDependencyRequest) GetRepo() string {
@@ -1395,7 +1568,7 @@ type SplitDependencyResponse struct {
 
 func (x *SplitDependencyResponse) Reset() {
 	*x = SplitDependencyResponse{}
-	mi := &file_ermite_deps_proto_msgTypes[19]
+	mi := &file_ermite_deps_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1407,7 +1580,7 @@ func (x *SplitDependencyResponse) String() string {
 func (*SplitDependencyResponse) ProtoMessage() {}
 
 func (x *SplitDependencyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_ermite_deps_proto_msgTypes[19]
+	mi := &file_ermite_deps_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1420,7 +1593,7 @@ func (x *SplitDependencyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SplitDependencyResponse.ProtoReflect.Descriptor instead.
 func (*SplitDependencyResponse) Descriptor() ([]byte, []int) {
-	return file_ermite_deps_proto_rawDescGZIP(), []int{19}
+	return file_ermite_deps_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SplitDependencyResponse) GetUpdates() *RepoDependencyUpdates {
@@ -1459,7 +1632,7 @@ const file_ermite_deps_proto_rawDesc = "" +
 	"\aversion\x18\x04 \x01(\tR\aversion\"B\n" +
 	"\x0eDependencyName\x12\x1c\n" +
 	"\tecosystem\x18\x01 \x01(\tR\tecosystem\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x89\x05\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xc1\x05\n" +
 	"\x15RepoDependencyUpdates\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x126\n" +
 	"\aupdates\x18\x02 \x03(\v2\x18.ermite.DependencyUpdateB\x02\x18\x01R\aupdates\x129\n" +
@@ -1473,7 +1646,8 @@ const file_ermite_deps_proto_rawDesc = "" +
 	"\abatches\x18\t \x03(\v2\x17.ermite.DependencyBatchR\abatches\x12\x1b\n" +
 	"\tauto_open\x18\n" +
 	" \x01(\bR\bautoOpen\x123\n" +
-	"\tsplit_out\x18\v \x03(\v2\x16.ermite.DependencyNameR\bsplitOut\"y\n" +
+	"\tsplit_out\x18\v \x03(\v2\x16.ermite.DependencyNameR\bsplitOut\x126\n" +
+	"\bgenerate\x18\f \x01(\v2\x1a.ermite.DependencyGenerateR\bgenerate\"y\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
@@ -1481,7 +1655,10 @@ const file_ermite_deps_proto_rawDesc = "" +
 	"\x0eSTATE_APPLYING\x10\x02\x12\x10\n" +
 	"\fSTATE_FAILED\x10\x03\x12\x10\n" +
 	"\fSTATE_QUEUED\x10\x04\x12\x11\n" +
-	"\rSTATE_DRAFTED\x10\x05\"\x92\x03\n" +
+	"\rSTATE_DRAFTED\x10\x05\"D\n" +
+	"\x12DependencyGenerate\x12\x18\n" +
+	"\acommand\x18\x01 \x01(\tR\acommand\x12\x14\n" +
+	"\x05paths\x18\x02 \x03(\tR\x05paths\"\x92\x03\n" +
 	"\x0fDependencyBatch\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x122\n" +
 	"\aupdates\x18\x02 \x03(\v2\x18.ermite.DependencyUpdateR\aupdates\x129\n" +
@@ -1530,21 +1707,26 @@ const file_ermite_deps_proto_rawDesc = "" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x18\n" +
 	"\aenabled\x18\x02 \x01(\bR\aenabled\"X\n" +
 	"\x1dSetDependencyAutoOpenResponse\x127\n" +
-	"\aupdates\x18\x01 \x01(\v2\x1d.ermite.RepoDependencyUpdatesR\aupdates\"t\n" +
+	"\aupdates\x18\x01 \x01(\v2\x1d.ermite.RepoDependencyUpdatesR\aupdates\"j\n" +
+	"\x1cSetDependencyGenerateRequest\x12\x12\n" +
+	"\x04repo\x18\x01 \x01(\tR\x04repo\x126\n" +
+	"\bgenerate\x18\x02 \x01(\v2\x1a.ermite.DependencyGenerateR\bgenerate\"\x1f\n" +
+	"\x1dSetDependencyGenerateResponse\"t\n" +
 	"\x16SplitDependencyRequest\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x1c\n" +
 	"\tecosystem\x18\x02 \x01(\tR\tecosystem\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x14\n" +
 	"\x05split\x18\x04 \x01(\bR\x05split\"R\n" +
 	"\x17SplitDependencyResponse\x127\n" +
-	"\aupdates\x18\x01 \x01(\v2\x1d.ermite.RepoDependencyUpdatesR\aupdates2\xc5\x05\n" +
+	"\aupdates\x18\x01 \x01(\v2\x1d.ermite.RepoDependencyUpdatesR\aupdates2\xab\x06\n" +
 	"\vDepsService\x12d\n" +
 	"\x15ListDependencyUpdates\x12$.ermite.ListDependencyUpdatesRequest\x1a%.ermite.ListDependencyUpdatesResponse\x12X\n" +
 	"\x11CheckDependencies\x12 .ermite.CheckDependenciesRequest\x1a!.ermite.CheckDependenciesResponse\x12d\n" +
 	"\x15OpenDependencyUpdates\x12$.ermite.OpenDependencyUpdatesRequest\x1a%.ermite.OpenDependencyUpdatesResponse\x12j\n" +
 	"\x17IgnoreDependencyUpdates\x12&.ermite.IgnoreDependencyUpdatesRequest\x1a'.ermite.IgnoreDependencyUpdatesResponse\x12j\n" +
 	"\x17SnoozeDependencyUpdates\x12&.ermite.SnoozeDependencyUpdatesRequest\x1a'.ermite.SnoozeDependencyUpdatesResponse\x12d\n" +
-	"\x15SetDependencyAutoOpen\x12$.ermite.SetDependencyAutoOpenRequest\x1a%.ermite.SetDependencyAutoOpenResponse\x12R\n" +
+	"\x15SetDependencyAutoOpen\x12$.ermite.SetDependencyAutoOpenRequest\x1a%.ermite.SetDependencyAutoOpenResponse\x12d\n" +
+	"\x15SetDependencyGenerate\x12$.ermite.SetDependencyGenerateRequest\x1a%.ermite.SetDependencyGenerateResponse\x12R\n" +
 	"\x0fSplitDependency\x12\x1e.ermite.SplitDependencyRequest\x1a\x1f.ermite.SplitDependencyResponseBp\n" +
 	"\n" +
 	"com.ermiteB\tDepsProtoP\x01Z\x1fbnema.dev/ermite-api/gen/ermite\xa2\x02\x03EXX\xaa\x02\x06Ermite\xca\x02\x06Ermite\xe2\x02\x12Ermite\\GPBMetadata\xea\x02\x06Ermiteb\x06proto3"
@@ -1562,7 +1744,7 @@ func file_ermite_deps_proto_rawDescGZIP() []byte {
 }
 
 var file_ermite_deps_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_ermite_deps_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_ermite_deps_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_ermite_deps_proto_goTypes = []any{
 	(DependencyUpdate_Kind)(0),              // 0: ermite.DependencyUpdate.Kind
 	(RepoDependencyUpdates_State)(0),        // 1: ermite.RepoDependencyUpdates.State
@@ -1570,63 +1752,70 @@ var file_ermite_deps_proto_goTypes = []any{
 	(*DependencyVersion)(nil),               // 3: ermite.DependencyVersion
 	(*DependencyName)(nil),                  // 4: ermite.DependencyName
 	(*RepoDependencyUpdates)(nil),           // 5: ermite.RepoDependencyUpdates
-	(*DependencyBatch)(nil),                 // 6: ermite.DependencyBatch
-	(*DependencyQueue)(nil),                 // 7: ermite.DependencyQueue
-	(*ListDependencyUpdatesRequest)(nil),    // 8: ermite.ListDependencyUpdatesRequest
-	(*ListDependencyUpdatesResponse)(nil),   // 9: ermite.ListDependencyUpdatesResponse
-	(*CheckDependenciesRequest)(nil),        // 10: ermite.CheckDependenciesRequest
-	(*CheckDependenciesResponse)(nil),       // 11: ermite.CheckDependenciesResponse
-	(*OpenDependencyUpdatesRequest)(nil),    // 12: ermite.OpenDependencyUpdatesRequest
-	(*OpenDependencyUpdatesResponse)(nil),   // 13: ermite.OpenDependencyUpdatesResponse
-	(*IgnoreDependencyUpdatesRequest)(nil),  // 14: ermite.IgnoreDependencyUpdatesRequest
-	(*IgnoreDependencyUpdatesResponse)(nil), // 15: ermite.IgnoreDependencyUpdatesResponse
-	(*SnoozeDependencyUpdatesRequest)(nil),  // 16: ermite.SnoozeDependencyUpdatesRequest
-	(*SnoozeDependencyUpdatesResponse)(nil), // 17: ermite.SnoozeDependencyUpdatesResponse
-	(*SetDependencyAutoOpenRequest)(nil),    // 18: ermite.SetDependencyAutoOpenRequest
-	(*SetDependencyAutoOpenResponse)(nil),   // 19: ermite.SetDependencyAutoOpenResponse
-	(*SplitDependencyRequest)(nil),          // 20: ermite.SplitDependencyRequest
-	(*SplitDependencyResponse)(nil),         // 21: ermite.SplitDependencyResponse
-	(*timestamppb.Timestamp)(nil),           // 22: google.protobuf.Timestamp
+	(*DependencyGenerate)(nil),              // 6: ermite.DependencyGenerate
+	(*DependencyBatch)(nil),                 // 7: ermite.DependencyBatch
+	(*DependencyQueue)(nil),                 // 8: ermite.DependencyQueue
+	(*ListDependencyUpdatesRequest)(nil),    // 9: ermite.ListDependencyUpdatesRequest
+	(*ListDependencyUpdatesResponse)(nil),   // 10: ermite.ListDependencyUpdatesResponse
+	(*CheckDependenciesRequest)(nil),        // 11: ermite.CheckDependenciesRequest
+	(*CheckDependenciesResponse)(nil),       // 12: ermite.CheckDependenciesResponse
+	(*OpenDependencyUpdatesRequest)(nil),    // 13: ermite.OpenDependencyUpdatesRequest
+	(*OpenDependencyUpdatesResponse)(nil),   // 14: ermite.OpenDependencyUpdatesResponse
+	(*IgnoreDependencyUpdatesRequest)(nil),  // 15: ermite.IgnoreDependencyUpdatesRequest
+	(*IgnoreDependencyUpdatesResponse)(nil), // 16: ermite.IgnoreDependencyUpdatesResponse
+	(*SnoozeDependencyUpdatesRequest)(nil),  // 17: ermite.SnoozeDependencyUpdatesRequest
+	(*SnoozeDependencyUpdatesResponse)(nil), // 18: ermite.SnoozeDependencyUpdatesResponse
+	(*SetDependencyAutoOpenRequest)(nil),    // 19: ermite.SetDependencyAutoOpenRequest
+	(*SetDependencyAutoOpenResponse)(nil),   // 20: ermite.SetDependencyAutoOpenResponse
+	(*SetDependencyGenerateRequest)(nil),    // 21: ermite.SetDependencyGenerateRequest
+	(*SetDependencyGenerateResponse)(nil),   // 22: ermite.SetDependencyGenerateResponse
+	(*SplitDependencyRequest)(nil),          // 23: ermite.SplitDependencyRequest
+	(*SplitDependencyResponse)(nil),         // 24: ermite.SplitDependencyResponse
+	(*timestamppb.Timestamp)(nil),           // 25: google.protobuf.Timestamp
 }
 var file_ermite_deps_proto_depIdxs = []int32{
 	0,  // 0: ermite.DependencyUpdate.kind:type_name -> ermite.DependencyUpdate.Kind
 	2,  // 1: ermite.RepoDependencyUpdates.updates:type_name -> ermite.DependencyUpdate
-	22, // 2: ermite.RepoDependencyUpdates.checked_at:type_name -> google.protobuf.Timestamp
-	22, // 3: ermite.RepoDependencyUpdates.snoozed_until:type_name -> google.protobuf.Timestamp
+	25, // 2: ermite.RepoDependencyUpdates.checked_at:type_name -> google.protobuf.Timestamp
+	25, // 3: ermite.RepoDependencyUpdates.snoozed_until:type_name -> google.protobuf.Timestamp
 	1,  // 4: ermite.RepoDependencyUpdates.state:type_name -> ermite.RepoDependencyUpdates.State
-	6,  // 5: ermite.RepoDependencyUpdates.batches:type_name -> ermite.DependencyBatch
+	7,  // 5: ermite.RepoDependencyUpdates.batches:type_name -> ermite.DependencyBatch
 	4,  // 6: ermite.RepoDependencyUpdates.split_out:type_name -> ermite.DependencyName
-	2,  // 7: ermite.DependencyBatch.updates:type_name -> ermite.DependencyUpdate
-	1,  // 8: ermite.DependencyBatch.state:type_name -> ermite.RepoDependencyUpdates.State
-	5,  // 9: ermite.ListDependencyUpdatesResponse.repos:type_name -> ermite.RepoDependencyUpdates
-	7,  // 10: ermite.ListDependencyUpdatesResponse.queue:type_name -> ermite.DependencyQueue
-	5,  // 11: ermite.CheckDependenciesResponse.updates:type_name -> ermite.RepoDependencyUpdates
-	3,  // 12: ermite.OpenDependencyUpdatesRequest.expected_versions:type_name -> ermite.DependencyVersion
-	5,  // 13: ermite.OpenDependencyUpdatesResponse.updates:type_name -> ermite.RepoDependencyUpdates
-	3,  // 14: ermite.IgnoreDependencyUpdatesRequest.expected_versions:type_name -> ermite.DependencyVersion
-	5,  // 15: ermite.IgnoreDependencyUpdatesResponse.updates:type_name -> ermite.RepoDependencyUpdates
-	5,  // 16: ermite.SnoozeDependencyUpdatesResponse.updates:type_name -> ermite.RepoDependencyUpdates
-	5,  // 17: ermite.SetDependencyAutoOpenResponse.updates:type_name -> ermite.RepoDependencyUpdates
-	5,  // 18: ermite.SplitDependencyResponse.updates:type_name -> ermite.RepoDependencyUpdates
-	8,  // 19: ermite.DepsService.ListDependencyUpdates:input_type -> ermite.ListDependencyUpdatesRequest
-	10, // 20: ermite.DepsService.CheckDependencies:input_type -> ermite.CheckDependenciesRequest
-	12, // 21: ermite.DepsService.OpenDependencyUpdates:input_type -> ermite.OpenDependencyUpdatesRequest
-	14, // 22: ermite.DepsService.IgnoreDependencyUpdates:input_type -> ermite.IgnoreDependencyUpdatesRequest
-	16, // 23: ermite.DepsService.SnoozeDependencyUpdates:input_type -> ermite.SnoozeDependencyUpdatesRequest
-	18, // 24: ermite.DepsService.SetDependencyAutoOpen:input_type -> ermite.SetDependencyAutoOpenRequest
-	20, // 25: ermite.DepsService.SplitDependency:input_type -> ermite.SplitDependencyRequest
-	9,  // 26: ermite.DepsService.ListDependencyUpdates:output_type -> ermite.ListDependencyUpdatesResponse
-	11, // 27: ermite.DepsService.CheckDependencies:output_type -> ermite.CheckDependenciesResponse
-	13, // 28: ermite.DepsService.OpenDependencyUpdates:output_type -> ermite.OpenDependencyUpdatesResponse
-	15, // 29: ermite.DepsService.IgnoreDependencyUpdates:output_type -> ermite.IgnoreDependencyUpdatesResponse
-	17, // 30: ermite.DepsService.SnoozeDependencyUpdates:output_type -> ermite.SnoozeDependencyUpdatesResponse
-	19, // 31: ermite.DepsService.SetDependencyAutoOpen:output_type -> ermite.SetDependencyAutoOpenResponse
-	21, // 32: ermite.DepsService.SplitDependency:output_type -> ermite.SplitDependencyResponse
-	26, // [26:33] is the sub-list for method output_type
-	19, // [19:26] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	6,  // 7: ermite.RepoDependencyUpdates.generate:type_name -> ermite.DependencyGenerate
+	2,  // 8: ermite.DependencyBatch.updates:type_name -> ermite.DependencyUpdate
+	1,  // 9: ermite.DependencyBatch.state:type_name -> ermite.RepoDependencyUpdates.State
+	5,  // 10: ermite.ListDependencyUpdatesResponse.repos:type_name -> ermite.RepoDependencyUpdates
+	8,  // 11: ermite.ListDependencyUpdatesResponse.queue:type_name -> ermite.DependencyQueue
+	5,  // 12: ermite.CheckDependenciesResponse.updates:type_name -> ermite.RepoDependencyUpdates
+	3,  // 13: ermite.OpenDependencyUpdatesRequest.expected_versions:type_name -> ermite.DependencyVersion
+	5,  // 14: ermite.OpenDependencyUpdatesResponse.updates:type_name -> ermite.RepoDependencyUpdates
+	3,  // 15: ermite.IgnoreDependencyUpdatesRequest.expected_versions:type_name -> ermite.DependencyVersion
+	5,  // 16: ermite.IgnoreDependencyUpdatesResponse.updates:type_name -> ermite.RepoDependencyUpdates
+	5,  // 17: ermite.SnoozeDependencyUpdatesResponse.updates:type_name -> ermite.RepoDependencyUpdates
+	5,  // 18: ermite.SetDependencyAutoOpenResponse.updates:type_name -> ermite.RepoDependencyUpdates
+	6,  // 19: ermite.SetDependencyGenerateRequest.generate:type_name -> ermite.DependencyGenerate
+	5,  // 20: ermite.SplitDependencyResponse.updates:type_name -> ermite.RepoDependencyUpdates
+	9,  // 21: ermite.DepsService.ListDependencyUpdates:input_type -> ermite.ListDependencyUpdatesRequest
+	11, // 22: ermite.DepsService.CheckDependencies:input_type -> ermite.CheckDependenciesRequest
+	13, // 23: ermite.DepsService.OpenDependencyUpdates:input_type -> ermite.OpenDependencyUpdatesRequest
+	15, // 24: ermite.DepsService.IgnoreDependencyUpdates:input_type -> ermite.IgnoreDependencyUpdatesRequest
+	17, // 25: ermite.DepsService.SnoozeDependencyUpdates:input_type -> ermite.SnoozeDependencyUpdatesRequest
+	19, // 26: ermite.DepsService.SetDependencyAutoOpen:input_type -> ermite.SetDependencyAutoOpenRequest
+	21, // 27: ermite.DepsService.SetDependencyGenerate:input_type -> ermite.SetDependencyGenerateRequest
+	23, // 28: ermite.DepsService.SplitDependency:input_type -> ermite.SplitDependencyRequest
+	10, // 29: ermite.DepsService.ListDependencyUpdates:output_type -> ermite.ListDependencyUpdatesResponse
+	12, // 30: ermite.DepsService.CheckDependencies:output_type -> ermite.CheckDependenciesResponse
+	14, // 31: ermite.DepsService.OpenDependencyUpdates:output_type -> ermite.OpenDependencyUpdatesResponse
+	16, // 32: ermite.DepsService.IgnoreDependencyUpdates:output_type -> ermite.IgnoreDependencyUpdatesResponse
+	18, // 33: ermite.DepsService.SnoozeDependencyUpdates:output_type -> ermite.SnoozeDependencyUpdatesResponse
+	20, // 34: ermite.DepsService.SetDependencyAutoOpen:output_type -> ermite.SetDependencyAutoOpenResponse
+	22, // 35: ermite.DepsService.SetDependencyGenerate:output_type -> ermite.SetDependencyGenerateResponse
+	24, // 36: ermite.DepsService.SplitDependency:output_type -> ermite.SplitDependencyResponse
+	29, // [29:37] is the sub-list for method output_type
+	21, // [21:29] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_ermite_deps_proto_init() }
@@ -1634,14 +1823,14 @@ func file_ermite_deps_proto_init() {
 	if File_ermite_deps_proto != nil {
 		return
 	}
-	file_ermite_deps_proto_msgTypes[6].OneofWrappers = []any{}
+	file_ermite_deps_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_ermite_deps_proto_rawDesc), len(file_ermite_deps_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   20,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

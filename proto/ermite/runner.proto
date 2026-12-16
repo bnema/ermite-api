@@ -4,6 +4,7 @@ syntax = "proto3";
 
 package ermite;
 
+import "ermite/deps.proto";
 import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
@@ -484,8 +485,13 @@ message FetchJobRequest {
   // an older runner, leaves the stored version unchanged.
   string version = 3;
   // Kinds are accepted job kinds: "workflow" and "deps", with capabilities
-  // "deps.npm" and "deps.gomod-path-majors" for those updates. Empty means
-  // ["workflow"], so older runners never receive deps jobs.
+  // "deps.npm" and "deps.gomod-path-majors" for those updates. A job with
+  // DepsJob.generate is assigned only to a poll advertising "deps",
+  // "deps.generate" and every other capability the update needs. Eligibility
+  // is checked before priority. Without an eligible poll, the job waits in
+  // the queue under the normal queue timeout; the server never strips the
+  // generator to reach an older runner. Empty means ["workflow"], so older
+  // runners never receive deps jobs.
   repeated string kinds = 4;
 }
 
@@ -1013,6 +1019,15 @@ message DepsJob {
   string go_version = 2;
   // NodeVersion is the Node.js major version for npm ecosystem jobs.
   string node_version = 3;
+  // Generate is the generator setting snapshotted at dispatch. Unset when
+  // none is configured. The runner runs it once with /bin/sh -c from the
+  // repository root after all update groups succeed. It runs in a separate
+  // container with no network, only this repository job's module cache
+  // mounted read-only, and no credentials or authenticated Git config.
+  // Nonzero exit, timeout (within the job timeout), or inability to provide
+  // this isolation fails the job. The runner reports allowed generated files
+  // with the update files. Requires the "deps.generate" capability.
+  DependencyGenerate generate = 4;
 }
 
 // DepsJobUpdate identifies one exact gomod or npm version to apply.
@@ -1036,7 +1051,13 @@ message DepsJobUpdate {
 
 // DepsReport returns changed files or an application error. At most 64 files,
 // at most 2 MiB (2,097,152 bytes) per file, at most 8 MiB (8,388,608 bytes)
-// of content in total. The server rejects reports exceeding these limits.
+// of content in total, including generated files. The server rejects reports
+// exceeding these limits. The server validates every reported path against
+// the update rules and the generator configuration dispatched with this job,
+// not the current repository setting. .git/**, .github/**, symlinks, absolute
+// paths and paths with '..' are always refused. Any go.mod or go.sum is
+// allowed only by the update rules, never by a generator glob. An out-of-policy
+// file rejects the entire report and fails the job; no file is silently dropped.
 message DepsReport {
   repeated DepsFile files = 1;
   // Error describes a failed application; empty on success.
@@ -1044,7 +1065,8 @@ message DepsReport {
 }
 
 // DepsFile is a changed file allowed by the requested gomod or npm updates:
-// Go manifests and import-path-major source files, or npm manifests and lockfiles.
+// Go manifests and import-path-major source files, npm manifests and lockfiles,
+// or a generated file allowed by DepsJob.generate.
 message DepsFile {
   // Path is repository-relative, with no absolute path or traversal components.
   string path = 1;

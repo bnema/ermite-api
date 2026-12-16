@@ -109,6 +109,7 @@ All methods are owner-only. Requires feature `deps`.
 | `IgnoreDependencyUpdates` | Ignore the exact expected versions; refuses stale versions |
 | `SnoozeDependencyUpdates` | Hide the card for seven days |
 | `SetDependencyAutoOpen` | Set `enabled` for `repo`; returns its updates (feature `deps.auto`) |
+| `SetDependencyGenerate` | Set or clear the post-update generator for `repo`; read back with `ListDependencyUpdates` (feature `deps.generate`) |
 | `SplitDependency` | Split `ecosystem`/`name` from its major family in `repo`; `split = false` joins it back; returns its updates (feature `deps.families`) |
 
 `RepoDependencyUpdates.batches` contains independently opened/ignored batches:
@@ -138,13 +139,21 @@ Runners opt into dependency jobs with `FetchJobRequest.kinds = ["workflow", "dep
 an empty list means workflow jobs only. Runners additionally advertise
 `deps.npm` for npm updates and `deps.gomod-path-majors` for Go import-path
 majors in that same list; these capabilities accompany `deps`.
+Jobs with `DepsJob.generate` require a poll advertising `deps`, `deps.generate`,
+and all other capabilities the update needs. Eligibility precedes priority.
+Without an eligible poll the job waits under the normal queue timeout.
+Generated files count toward the same report limits as update files.
 `DepsJob` supports `gomod` and `npm`, with `go_version` and `node_version`.
 Each `DepsJobUpdate` carries `ecosystem`, `directory`, `name`, `version`,
 `new_name` (new Go module path), `range` (npm specifier with operator),
 `manager` (`npm`, `pnpm`, `yarn`, `bun`), `manager_version` (empty for default),
 and `root` (repository-relative install root, empty for repository root).
-`DepsFile` carries changed Go manifests/source or npm manifests/lockfiles,
-subject to server validation. A dependency job has `Job.deps` set.
+`DepsFile` carries Go manifests or import-path-major source changes, npm
+manifests or lockfiles, or regular files created or replaced by the generator.
+The server validates every path against the update rules and generator config
+snapshotted at dispatch. Protected paths are refused even if a glob matches;
+`go.mod` and `go.sum` are allowed only by the update rules. One out-of-policy
+file rejects the entire report. A dependency job has `Job.deps` set.
 With feature `deps.runs` it is a job of a run (`run_id`, `job_token`, `WatchJob`
 cancel) and the job calls take the job token; older servers send an empty
 `job_token`, run 0 and an ID prefixed `deps-`, and the runner token

@@ -18,6 +18,12 @@ func TestBernardFieldNumbers(t *testing.T) {
 		field   protoreflect.Name
 		number  protoreflect.FieldNumber
 	}{
+		{&ermite.RepoDependencyUpdates{}, "generate", 12},
+		{&ermite.DepsJob{}, "generate", 4},
+		{&ermite.DependencyGenerate{}, "command", 1},
+		{&ermite.DependencyGenerate{}, "paths", 2},
+		{&ermite.SetDependencyGenerateRequest{}, "repo", 1},
+		{&ermite.SetDependencyGenerateRequest{}, "generate", 2},
 		{&ermite.RepoDependencyUpdates{}, "auto_open", 10},
 		{&ermite.RepoDependencyUpdates{}, "split_out", 11},
 		{&ermite.DependencyBatch{}, "adopted", 8},
@@ -134,5 +140,35 @@ func TestDepsQueueStateNumbers(t *testing.T) {
 	}
 	if ermite.RepoDependencyUpdates_STATE_DRAFTED != 5 {
 		t.Error("STATE_DRAFTED must remain 5")
+	}
+}
+
+func TestDependencyGenerateRoundTrip(t *testing.T) {
+	configured := &ermite.DependencyGenerate{Command: "go generate ./...", Paths: []string{"**/x_templ.go"}}
+	for _, tc := range []struct {
+		message  proto.Message
+		generate *ermite.DependencyGenerate
+	}{
+		{&ermite.RepoDependencyUpdates{}, nil},
+		{&ermite.RepoDependencyUpdates{Generate: configured}, configured},
+		{&ermite.DepsJob{}, nil},
+		{&ermite.DepsJob{Generate: configured}, configured},
+		{&ermite.SetDependencyGenerateRequest{Repo: "demo"}, nil},
+		{&ermite.SetDependencyGenerateRequest{Repo: "demo", Generate: &ermite.DependencyGenerate{}}, &ermite.DependencyGenerate{}},
+	} {
+		wire, err := proto.Marshal(tc.message)
+		if err != nil {
+			t.Fatal(err)
+		}
+		decoded := tc.message.ProtoReflect().New().Interface()
+		if err := proto.Unmarshal(wire, decoded); err != nil {
+			t.Fatal(err)
+		}
+		got := decoded.(interface {
+			GetGenerate() *ermite.DependencyGenerate
+		}).GetGenerate()
+		if !proto.Equal(tc.message, decoded) || (got == nil) != (tc.generate == nil) || !proto.Equal(got, tc.generate) {
+			t.Errorf("%T: round trip generate = %v, want %v", tc.message, got, tc.generate)
+		}
 	}
 }
